@@ -138,7 +138,8 @@ real `build_runner build` (and so `build.yaml`) on them and on the example.
   version stage runs it, and the basic bridge test, on every other release.
 - macOS and Windows run the basic bridge and battle simulator smoke tests.
 - The release gate runs the full scenario matrix: pure Lua, compiled Teal,
-  dynamic Lua, and Dart-host implementations.
+  dynamic Lua, and Dart-host implementations, the last with Lua waiting
+  for an asynchronous Dart function.
 
 ### Lua UI gallery
 

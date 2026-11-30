@@ -25,11 +25,13 @@ local record BridgeContract
   bindDynamicLuaApi: function(DynamicLuaApi): DynamicLuaApi
   record DartHostLuaApi
     calculate: function(CalculationInput): CalculationResult
+    calculateWithBonus: function(CalculationInput): CalculationResult
   end
   bindDartHostLuaApi: function(DartHostLuaApi): DartHostLuaApi
   record ScenarioHostApi
     clamp: function(integer, integer, integer): integer
     label: function(string): string
+    fetchBonus: function(string): integer
   end
   getScenarioHostApi: function(): ScenarioHostApi
 end

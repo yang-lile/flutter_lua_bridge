@@ -26,7 +26,10 @@ and nothing is compiled on the device. Generated files carry a `Do not edit`
 header.
 
 `test/scenarios` covers four typed bridge strategies: handwritten Lua, Teal
-compiled to Lua, dynamic Lua and Lua calling registered Dart functions.
+compiled to Lua, dynamic Lua and Lua calling registered Dart functions. The
+last one includes an asynchronous method: `ScenarioHostApi.fetchBonus` returns
+a `Future`, `lua/src/dart_host.lua` calls it like any other function, and
+Dart awaits `DartHostLuaApi.calculateWithBonus`.
 
 `integration_test/app_test.dart` drives the real app: the basic bridge and
 the language switch, every battle scene with every formula backend, the

@@ -43,10 +43,18 @@ abstract class DynamicLuaApi {
 @LuaApi(module: 'dart_host')
 abstract class DartHostLuaApi {
   CalculationResult calculate(CalculationInput input);
+
+  /// Waits for [ScenarioHostApi.fetchBonus]. A method whose Lua may wait for
+  /// an asynchronous Dart method returns a `Future`.
+  Future<CalculationResult> calculateWithBonus(CalculationInput input);
 }
 
 @DartApi(module: 'host')
 abstract class ScenarioHostApi {
   int clamp(int value, int minimum, int maximum);
   String label(String name);
+
+  /// Stands for a network request or a database query. Lua calls it like
+  /// any other function and gets the value.
+  Future<int> fetchBonus(String operation);
 }
