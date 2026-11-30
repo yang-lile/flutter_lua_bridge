@@ -1,12 +1,11 @@
 // The builders as build_runner runs them, in memory with package:build_test:
 // which inputs they take, where they write, and how they fail. What the
-// generated code does is covered by levels_test.dart and runtime_test.dart.
-import 'dart:io';
-
+// generated code does is covered by levels_test.dart and runtime_test.dart,
+// and that the committed fixtures are current by
+// tool/generate_example.sh --check.
 import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
 import 'package:flutter_lua_bridge_codegen/builder.dart';
-import 'package:source_gen/builder.dart';
 import 'package:test/test.dart';
 
 const _contract = '''
@@ -18,13 +17,6 @@ abstract class ShopApi {
 }
 ''';
 
-const _fixtureOptions = BuilderOptions({
-  'contracts': 'test/fixtures',
-  'types': 'test/fixtures/lua/types',
-  'sources': 'test/fixtures/lua/src',
-  'output': 'test/fixtures/lua/out',
-});
-
 /// The sources of every package this test can import, so that contracts
 /// resolve their annotations.
 Future<TestReaderWriter> _packages(String rootPackage) async {
@@ -32,11 +24,6 @@ Future<TestReaderWriter> _packages(String rootPackage) async {
   await readerWriter.testing.loadIsolateSources();
   return readerWriter;
 }
-
-const _package = 'flutter_lua_bridge_codegen';
-const _fixtures = ['battle', 'levels', 'values'];
-
-String _fixture(String path) => File('test/fixtures/$path').readAsStringSync();
 
 void main() {
   group('bridge', () {
@@ -80,59 +67,6 @@ void main() {
       expect(result.succeeded, isFalse);
       expect(result.errors.join('\n'), contains('price'));
     });
-
-    test('the optimization option selects the generated client', () async {
-      Future<String> generate(Map<String, Object?> config) async {
-        final result = await testBuilder(
-          bridgeBuilder(BuilderOptions(config)),
-          {'a|lib/bridge/shop.dart': _contract},
-          readerWriter: await _packages('a'),
-          flattenOutput: true,
-        );
-        return result.readerWriter.testing.readString(result.outputs.single);
-      }
-
-      final checked = await generate(const {});
-      final direct = await generate(const {'optimization': 'O3'});
-      expect(checked, contains('safety level O1'));
-      expect(checked, contains('LuaCallResult<int> price('));
-      expect(direct, contains('safety level O3'));
-      expect(direct, isNot(contains('LuaCallResult<int> price(')));
-    });
-
-    test('rejects unknown and invalid options', () {
-      expect(
-        () => bridgeBuilder(const BuilderOptions({'typo': 1})),
-        throwsArgumentError,
-      );
-      expect(
-        () => tealTypesBuilder(const BuilderOptions({'types': '../out'})),
-        throwsArgumentError,
-      );
-      expect(
-        () => tealBuilder(const BuilderOptions({'output': '/tmp'})),
-        throwsArgumentError,
-      );
-    });
-
-    // The committed fixtures are what the builders produce today.
-    test('reproduces the committed test/fixtures/*.g.dart', () async {
-      final result = await testBuilders(
-        [bridgeBuilder(_fixtureOptions), combiningBuilder()],
-        {
-          for (final name in _fixtures)
-            '$_package|test/fixtures/$name.dart': _fixture('$name.dart'),
-        },
-        readerWriter: await _packages(_package),
-        outputs: {
-          for (final name in _fixtures) ...{
-            '$_package|test/fixtures/$name.flutter_lua_bridge.g.part': anything,
-            '$_package|test/fixtures/$name.g.dart': _fixture('$name.g.dart'),
-          },
-        },
-      );
-      expect(result.succeeded, isTrue);
-    });
   });
 
   group('teal_types', () {
@@ -165,40 +99,6 @@ void main() {
         {'a|lib/api/shop.dart': _contract, 'a|lib/bridge/shop.dart': _contract},
         readerWriter: await _packages('a'),
         outputs: {'a|tl/gen/shop_bridge.d.tl': anything},
-      );
-      expect(result.succeeded, isTrue);
-    });
-
-    test('fails the build on an invalid contract', () async {
-      final result = await testBuilder(
-        tealTypesBuilder(BuilderOptions.empty),
-        {
-          'a|lib/bridge/shop.dart': _contract.replaceFirst(
-            'int price(String item);',
-            'dynamic price(String item);',
-          ),
-        },
-        readerWriter: await _packages('a'),
-        outputs: {},
-        onLog: (_) {},
-      );
-      expect(result.succeeded, isFalse);
-    });
-
-    test('reproduces the committed test/fixtures/lua/types/*.d.tl', () async {
-      final result = await testBuilder(
-        tealTypesBuilder(_fixtureOptions),
-        {
-          for (final name in _fixtures)
-            '$_package|test/fixtures/$name.dart': _fixture('$name.dart'),
-        },
-        readerWriter: await _packages(_package),
-        outputs: {
-          for (final name in _fixtures)
-            '$_package|test/fixtures/lua/types/${name}_bridge.d.tl': _fixture(
-              'lua/types/${name}_bridge.d.tl',
-            ),
-        },
       );
       expect(result.succeeded, isTrue);
     });

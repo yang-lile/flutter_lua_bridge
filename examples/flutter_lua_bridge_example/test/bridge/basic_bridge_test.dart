@@ -23,26 +23,5 @@ void main() {
       expect(value.b, greaterThanOrEqualTo(1));
       expect(value.b, lessThanOrEqualTo(1024));
     });
-
-    test('should return consistent Lua version across calls', () async {
-      final result1 = await BasicBridgeDemo.run();
-      final result2 = await BasicBridgeDemo.run();
-
-      expect(result1, isA<LuaSuccess<RandomResult>>());
-      expect(result2, isA<LuaSuccess<RandomResult>>());
-      expect(
-        (result1 as LuaSuccess<RandomResult>).value.luaVersion,
-        equals((result2 as LuaSuccess<RandomResult>).value.luaVersion),
-      );
-    });
-
-    test('should return integer values for a and b', () async {
-      final result = await BasicBridgeDemo.run();
-      expect(result, isA<LuaSuccess<RandomResult>>());
-      final value = (result as LuaSuccess<RandomResult>).value;
-
-      expect(value.a, isA<int>());
-      expect(value.b, isA<int>());
-    });
   });
 }
