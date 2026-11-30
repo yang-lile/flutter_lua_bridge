@@ -1,17 +1,23 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
+import 'dart:io';
 
-import 'bridge/basic_bridge_demo.dart';
-import 'game/game_demo_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'chapters/chapters.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/delegates.dart';
+import 'ui/gallery.dart';
 
 void main() {
   runApp(const MyApp());
 }
 
+/// The example app: a list of chapters, from running a Lua file to a whole
+/// game. See README.md.
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.remoteCache});
+
+  /// The cache directory of chapter 7; tests give a temporary one.
+  final Directory? remoteCache;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -32,6 +38,9 @@ class _MyAppState extends State<MyApp> {
       locale: _locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // Chapters 6 and 7: Lua screens and the remote bundle page.
+      onGenerateRoute: (settings) =>
+          galleryRoute(settings, remoteCache: widget.remoteCache),
       home: HomePage(
         localeOptions: _localeOptions,
         currentLocale: _locale,
@@ -58,28 +67,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  num? luaVersion;
-  int? fetchAValue;
-  int? bValue;
-
-  Future<void> onPressed() async {
-    try {
-      final result = await BasicBridgeDemo.run();
-      switch (result) {
-        case LuaSuccess(value: final value):
-          setState(() {
-            luaVersion = value.luaVersion;
-            fetchAValue = value.a;
-            bValue = value.b;
-          });
-        case LuaFailure(message: final message):
-          debugPrint('Lua bridge returned $message');
-      }
-    } catch (e) {
-      debugPrint('Bridge demo error: $e');
-    }
-  }
-
   static String _localeLabel(Locale locale) {
     return switch (locale.languageCode) {
       'zh' => '中文',
@@ -88,16 +75,24 @@ class _HomePageState extends State<HomePage> {
     };
   }
 
+  void _open(Chapter chapter) {
+    if (chapter.page case final page?) {
+      Navigator.push(context, MaterialPageRoute(builder: page));
+    } else {
+      Navigator.pushNamed(context, chapter.route!);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    const textStyle = TextStyle(fontSize: 25);
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
         actions: [
           PopupMenuButton<Locale>(
-            icon: const Icon(Icons.language, color: Colors.black),
+            icon: const Icon(Icons.language),
             tooltip: l10n.switchLanguage,
             initialValue: widget.currentLocale,
             onSelected: widget.onLocaleChanged,
@@ -112,60 +107,28 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            spacing: 10,
-            children: [
-              Text(
-                l10n.testListTitle,
-                style: textStyle,
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                l10n.testListSubtitle,
-                style: const TextStyle(fontSize: 16),
-                textAlign: TextAlign.center,
-              ),
-              const Divider(),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.code, color: Colors.blue),
-                  title: Text(l10n.bridgeBasicTest),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${l10n.luaVersion} = $luaVersion'),
-                      Text('${l10n.randomValueA}: $fetchAValue'),
-                      Text('${l10n.randomValueB}: $bValue'),
-                    ],
-                  ),
-                  isThreeLine: true,
-                  trailing: IconButton(
-                    icon: const Icon(Icons.play_arrow, color: Colors.green),
-                    onPressed: onPressed,
-                    tooltip: l10n.runBridgeTest,
-                  ),
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.gamepad, color: Colors.orange),
-                  title: Text(l10n.gameDemoTest),
-                  subtitle: Text(l10n.gameDemoSubtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const GameDemoPage()),
-                    );
-                  },
-                ),
-              ),
-            ],
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(4),
+            child: Text(l10n.homeIntro, style: theme.textTheme.bodyLarge),
           ),
-        ),
+          for (final (index, chapter) in chapters.indexed)
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(child: Text('${index + 1}')),
+                title: Text(chapter.title(l10n)),
+                subtitle: Text(
+                  '${chapter.summary(l10n)}\n'
+                  '${l10n.chapterFiles}: ${chapter.files.join(', ')}',
+                ),
+                isThreeLine: true,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _open(chapter),
+              ),
+            ),
+        ],
       ),
     );
   }

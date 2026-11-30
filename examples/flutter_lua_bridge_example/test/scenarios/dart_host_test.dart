@@ -2,25 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_lua_bridge_example/bridge/scenario_host.dart';
 import 'package:flutter_lua_bridge_example/bridge/scenarios.dart';
 
 import 'scenario_test_helpers.dart';
-
-class ScenarioHost implements ScenarioHostApi {
-  @override
-  int clamp(int value, int minimum, int maximum) =>
-      value.clamp(minimum, maximum).toInt();
-
-  @override
-  String label(String name) => 'host:$name';
-
-  @override
-  Future<int> fetchBonus(String operation) async {
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    if (operation == 'offline') throw StateError('no connection');
-    return operation.length;
-  }
-}
 
 void main() {
   testWidgets('Lua calls pre-registered Dart host functions', (tester) async {

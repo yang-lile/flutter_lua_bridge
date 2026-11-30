@@ -1,5 +1,5 @@
 name: flutter_lua_bridge_example
-description: "Demonstrates how to use the flutter_lua_bridge plugin."
+description: "flutter_lua_bridge step by step, from running a Lua file to a whole app."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -44,6 +44,10 @@ dependencies:
   ffi: ^2.2.0
 
   flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge_remote: ^0.1.0
+  flutter_lua_bridge_ui: ^0.1.0
+  flutter_lua_bridge_ui_cupertino: ^0.1.0
+  flutter_lua_bridge_ui_material: ^0.1.0
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -72,38 +76,16 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   generate: true
-
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
   uses-material-design: true
 
-  # To add assets to your application, add an assets section, like this:
+  # assets/lua/ is written by build_runner from lua/src/; assets/remote/ holds
+  # the bundles that chapter 7 serves.
   assets:
     - assets/lua/
-
-  # An image asset can refer to one or more resolution-specific "variants", see
-  # https://flutter.dev/to/resolution-aware-images
-
-  # For details regarding adding assets from package dependencies, see
-  # https://flutter.dev/to/asset-from-package
-
-  # To add custom fonts to your application, add a fonts section here,
-  # in this "flutter" section. Each entry in this list should have a
-  # "family" key with the font family name, and a "fonts" key with a
-  # list giving the asset and other descriptors for the font. For
-  # example:
-  # fonts:
-  #   - family: Schyler
-  #     fonts:
-  #       - asset: fonts/Schyler-Regular.ttf
-  #       - asset: fonts/Schyler-Italic.ttf
-  #         style: italic
-  #   - family: Trajan Pro
-  #     fonts:
-  #       - asset: fonts/TrajanPro.ttf
-  #       - asset: fonts/TrajanPro_Bold.ttf
-  #         weight: 700
-  #
-  # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package
+    - assets/lua/chapters/
+    - assets/lua/ui/
+    - assets/lua/ui/routes/
+    - assets/remote/builtin/
+    - assets/remote/v1/
+    - assets/remote/v2/
+    - assets/remote/v3/

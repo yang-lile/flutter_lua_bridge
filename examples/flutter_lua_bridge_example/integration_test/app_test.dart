@@ -1,5 +1,5 @@
 // Drives the real app on a device or desktop and fails on any uncaught
-// exception or Flutter error:
+// exception or Flutter error. chapters_test.dart runs the other chapters.
 //
 //   flutter test integration_test -d macos
 import 'package:material_ui/material_ui.dart';
@@ -45,32 +45,36 @@ Future<void> back(WidgetTester tester) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('home: the basic bridge and the language switch', (tester) async {
+  testWidgets('home: a contract call and the language switch', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('运行 Bridge 测试'));
-    await waitFor(tester, find.text('Lua version = ${LuaRuntime.luaVersion}'));
+    await tester.tap(find.text('类型安全的契约'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('运行'));
+    await waitFor(
+      tester,
+      find.textContaining('Lua version = ${LuaRuntime.luaVersion}'),
+    );
+    await back(tester);
 
     await tester.tap(find.byTooltip('切换语言'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English').last);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Run Bridge Test'), findsOneWidget);
-    await tester.tap(find.byTooltip('Run Bridge Test'));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Typed contracts'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Switch Language'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('中文').last);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('运行 Bridge 测试'), findsOneWidget);
+    expect(find.text('类型安全的契约'), findsOneWidget);
   });
 
   testWidgets('game: every scene with every formula backend', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('抽卡战斗游戏测试'));
+    await scrollAndTap(tester, find.text('完整应用：抽卡战斗游戏'));
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
 
@@ -95,7 +99,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('抽卡战斗游戏测试'));
+    await scrollAndTap(tester, find.text('完整应用：抽卡战斗游戏'));
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
 
@@ -125,7 +129,7 @@ void main() {
   testWidgets('game: card details and the card editor', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('抽卡战斗游戏测试'));
+    await scrollAndTap(tester, find.text('完整应用：抽卡战斗游戏'));
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
 
@@ -180,7 +184,7 @@ void main() {
   testWidgets('safety levels: both scripts and a benchmark', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('抽卡战斗游戏测试'));
+    await scrollAndTap(tester, find.text('完整应用：抽卡战斗游戏'));
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.text('安全级别对比'));

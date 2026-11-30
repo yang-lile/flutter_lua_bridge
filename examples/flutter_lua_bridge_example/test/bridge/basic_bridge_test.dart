@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
-import 'package:flutter_lua_bridge_example/bridge/basic_bridge_demo.dart';
+import 'package:flutter_lua_bridge_example/chapters/contracts_page.dart';
 import 'package:flutter_lua_bridge_example/bridge/basic_api.dart';
 
 void main() {
@@ -8,9 +8,9 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
   });
 
-  group('BasicBridgeDemo Tests', () {
+  group('BasicApi', () {
     test('should return valid Lua version and random values', () async {
-      final result = await BasicBridgeDemo.run();
+      final result = await runBasic();
       expect(result, isA<LuaSuccess<RandomResult>>());
       final value = (result as LuaSuccess<RandomResult>).value;
 

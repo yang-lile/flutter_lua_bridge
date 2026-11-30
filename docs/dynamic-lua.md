@@ -203,8 +203,7 @@ time limit of its own. What exists:
   `timeout` (or call `interrupt()`): the worker's runtime is interrupted from
   the calling isolate and the call fails with `LuaStatus.interrupted`. The
   same stops a call that waits for a `Future` that never completes.
-  `examples/lua_canvas_host` predates it and has its own worker
-  (`lib/lua_worker.dart`) with a Lua-side time budget.
+  Chapter 5 of the example (`lib/chapters/worker_page.dart`) shows both.
 
 The practical rule for delivered business logic: test it with the same
 project before publishing (conditions 2 and 6), keep loops bounded by the

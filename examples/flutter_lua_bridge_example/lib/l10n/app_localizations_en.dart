@@ -10,17 +10,117 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Flutter Lua Bridge Demo';
+  String get appTitle => 'flutter_lua_bridge step by step';
 
   @override
-  String get testListTitle => 'Flutter Lua Bridge - Test List';
+  String get homeIntro =>
+      'Each chapter adds one ability to the previous ones. Open a chapter to try it; the files it lists are the code to read.';
 
   @override
-  String get testListSubtitle =>
-      'Tap an item below to run the corresponding test';
+  String get chapterFiles => 'Files';
 
   @override
-  String get bridgeBasicTest => 'Bridge Basic Test';
+  String get luaSource => 'Lua source';
+
+  @override
+  String get run => 'Run';
+
+  @override
+  String get chapter1Title => 'Run Lua and read the results';
+
+  @override
+  String get chapter1Summary =>
+      'LuaRuntime, run, globals, toDart, calling a Lua function';
+
+  @override
+  String get chapter1Intro =>
+      'The Lua file below sets globals, like a configuration file whose values can be computed. Dart runs it with lua.run, reads each global with lua[\'name\'], copies tables with toDart(), and calls the Lua function greeting.';
+
+  @override
+  String get chapter2Title => 'Lua calls Dart functions';
+
+  @override
+  String get chapter2Summary =>
+      'lua.function, and asynchronous functions that return a Future';
+
+  @override
+  String get chapter2Intro =>
+      'Dart registers two functions as Lua globals. format_price returns at once; fetch_user returns a Future, like a network request. Lua calls both the same way, and while it waits for fetch_user the app keeps running. Dart runs the chunk with callAsync, which is what lets Lua wait. For user 404 the Future fails, which is an error in Lua.';
+
+  @override
+  String get chapter3Title => 'Typed contracts';
+
+  @override
+  String get chapter3Summary =>
+      '@LuaApi / @DartApi, build_runner and Teal: no names written as strings';
+
+  @override
+  String get chapter3Intro =>
+      'lib/bridge/scenarios.dart declares the API as Dart abstract classes; build_runner generates the Dart clients, the host registration and the Teal declarations from it. The same contract is implemented four ways: plain Lua, Teal type checked at build time, Lua choosing a formula at run time, and Lua calling Dart (@DartApi), here also asynchronously.';
+
+  @override
+  String get chapter3Smallest => 'The smallest contract: BasicApi.run()';
+
+  @override
+  String get chapter4Title => 'Safety levels O1 / O2 / O3';
+
+  @override
+  String get chapter4Summary =>
+      'What each level checks, how it reports a wrong result, and what it costs';
+
+  @override
+  String get chapter5Title => 'A background isolate: LuaWorker';
+
+  @override
+  String get chapter5Summary =>
+      'Long Lua work without freezing the UI; timeout and interrupt';
+
+  @override
+  String get chapter5Intro =>
+      'A LuaRuntime runs on the isolate that created it, so long Lua work freezes the UI: watch the spinner. A LuaWorker runs a runtime of its own on a background isolate; arguments and results are plain data. A timeout stops even an endless loop.';
+
+  @override
+  String get chapter5OnUi => 'Count primes on the UI isolate';
+
+  @override
+  String get chapter5OnWorker => 'Count primes in the LuaWorker';
+
+  @override
+  String get chapter5Forever => 'Endless loop, 500 ms timeout';
+
+  @override
+  String get chapter6Title => 'Screens written in Lua';
+
+  @override
+  String get chapter6Summary =>
+      'LuaView, Material and Cupertino widgets, routes between Lua instances';
+
+  @override
+  String get chapter7Title => 'Lua delivered over the network';
+
+  @override
+  String get chapter7Summary =>
+      'Verified bundles, a cache, and falling back from a bad version';
+
+  @override
+  String get chapter8Title => 'A canvas: Lua decides what to draw';
+
+  @override
+  String get chapter8Summary =>
+      'A display list per frame from a LuaWorker, painted by Dart';
+
+  @override
+  String get chapter8Intro =>
+      'Lua returns a list of shapes for each frame, and a CustomPainter draws them. Whatever the number of shapes, one call crosses the boundary per frame, and it runs in a LuaWorker, so the UI isolate only paints.';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get resume => 'Resume';
+
+  @override
+  String get chapter9Title => 'A whole app: a card battle game';
 
   @override
   String get luaVersion => 'Lua version';
@@ -30,12 +130,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get randomValueB => 'Random value B';
-
-  @override
-  String get runBridgeTest => 'Run Bridge Test';
-
-  @override
-  String get gameDemoTest => 'Card Battle Game Test';
 
   @override
   String get gameDemoSubtitle =>

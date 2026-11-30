@@ -253,55 +253,12 @@
       "problemMatcher": []
     },
     {
-      "label": "canvas: sync Lua assets",
-      "detail": "assets/lua/manifest.txt -> pubspec.yaml assets",
-      "type": "shell",
-      "command": "bash tools/check_manifest.sh && bash tools/gen_assets.sh",
-      "options": {
-        "cwd": "${workspaceFolder}/examples/lua_canvas_host"
-      },
-      "group": "build",
-      "presentation": {
-        "reveal": "silent"
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "canvas: build and open (tools/dev.sh)",
-      "detail": "xcodebuild + open, without the debugger; for when flutter run cannot attach",
-      "type": "shell",
-      "command": "FLUTTER=\"$([ -x \"$HOME/fvm/default/bin/flutter\" ] && echo \"$HOME/fvm/default/bin/flutter\" || command -v flutter)\" bash tools/dev.sh",
-      "options": {
-        "cwd": "${workspaceFolder}/examples/lua_canvas_host"
-      },
-      "group": "build",
-      "presentation": {
-        "reveal": "always"
-      },
-      "problemMatcher": []
-    },
-    {
       "label": "example: end-to-end test (macOS)",
       "detail": "integration_test: drives the real app, fails on any exception",
       "type": "shell",
       "command": "eval \"$(command -v fvm >/dev/null 2>&1 && echo 'fvm flutter' || echo flutter)\" test integration_test -d macos",
       "options": {
         "cwd": "${workspaceFolder}/examples/flutter_lua_bridge_example"
-      },
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "clear": true
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "canvas: end-to-end test (macOS)",
-      "detail": "flutter drive: drives the real app, fails on any exception",
-      "type": "shell",
-      "command": "eval \"$(command -v fvm >/dev/null 2>&1 && echo 'fvm flutter' || echo flutter)\" drive -t lib/driver_main.dart --driver test_driver/studio_test.dart -d macos",
-      "options": {
-        "cwd": "${workspaceFolder}/examples/lua_canvas_host"
       },
       "group": "test",
       "presentation": {

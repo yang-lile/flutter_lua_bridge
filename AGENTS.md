@@ -48,9 +48,12 @@ the `BuildContext`, as `Navigator.pushNamed(name, { arguments = ... })`
 does. Keep new widgets, values and functions to that rule; document any
 unavoidable difference in the package README.
 
-`examples/lua_ui_gallery` exercises every widget package, Lua routes and
-remote bundles; extend its screens and `test/gallery_test.dart` with new
-user-visible features.
+`examples/flutter_lua_bridge_example` is one app in chapters, each adding
+one ability (see its README). Chapters 6 and 7 exercise every widget
+package, Lua routes and remote bundles; extend their screens
+(`lua/src/ui/`) and `test/ui_gallery_test.dart` with new user-visible
+features. A new ability of the library gets a chapter or joins the one it
+belongs to, with a test in `test/chapters_test.dart`.
 
 The runtime package must not depend on the code generator. The generator
 depends on the runtime: Teal is compiled by `tl.lua` running on `LuaRuntime`
@@ -124,9 +127,9 @@ Run the lightweight local gate before opening a pull request:
 ```
 
 It covers analyzer, the builders with generated artifact drift, generator
-tests, the example's Lua entries and game tests, the widget packages' Teal
-samples and layering, the widget and remote package tests and the gallery
-tests. The full release gate is:
+tests, the example's Lua entries, game tests and Lua screen tests, the
+widget packages' Teal samples and layering, and the widget and remote
+package tests. The full release gate is:
 
 ```sh
 ./tool/ci.sh

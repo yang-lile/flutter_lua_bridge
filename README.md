@@ -135,16 +135,14 @@ Other assistants can read the same file as instructions.
 ## Examples
 
 - [`examples/flutter_lua_bridge_example`](examples/flutter_lua_bridge_example):
-  a card battle game with every safety level, Lua-side tests and a benchmark.
-- [`examples/lua_ui_gallery`](examples/lua_ui_gallery): a macOS app whose
-  screens are Lua scripts: core, Material and Cupertino widgets, routes
-  between Lua instances through `Navigator`, and remote bundles served by a
-  local HTTP server.
+  one app in nine chapters, to read in order: run a Lua file and read its
+  values, Dart functions for Lua (also asynchronous), typed contracts with
+  Teal, the safety levels, `LuaWorker`, screens written in Lua, remote
+  bundles, a canvas drawn from Lua display lists, and a card battle game
+  that uses it all.
 - [Lua Studio](https://github.com/yang-lile/lua_studio), a separate
   repository: write Lua apps on an Android phone with these packages, run
   them, and package them as APKs signed on the device, like AndroLua.
-- [`examples/lua_canvas_host`](examples/lua_canvas_host): Lua output turned
-  into `rfw` remote widgets and canvas drawings, editable live.
 
 ## Documentation
 

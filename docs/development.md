@@ -22,9 +22,10 @@ dart pub get
 ```
 
 `ci_light.sh` runs the analyzer, the builders with a drift check on every
-generated file, the generator tests, the example's Lua entries and its game
-tests, the widget packages' Teal samples (`tool/check_teal_ui.sh`) and
-layering check, the widget and remote package tests and the gallery tests.
+generated file, the generator tests, the example's Lua entries, its game
+tests and its Lua screen tests, the widget packages' Teal samples
+(`tool/check_teal_ui.sh`) and layering check, and the widget and remote
+package tests.
 `ci.sh` adds the runtime tests, the native shim tests with ASan/UBSan on
 every bundled Lua (`python3 packages/flutter_lua_bridge/tool/test_native.py`),
 the runtime, generator, widget and remote package tests on every bundled Lua
@@ -61,9 +62,6 @@ Open the repository root. `.vscode/launch.json` (Run and Debug, F5) has:
 | --- | --- |
 | Example app | `examples/flutter_lua_bridge_example` on the device picked in the status bar, after regenerating its Lua with `tool/generate_example.sh` |
 | Example app (profile, for the benchmark) | The same in profile mode, for meaningful numbers on the safety level page |
-| Lua UI gallery (macOS) | `examples/lua_ui_gallery`: the widget packages, Lua routes and remote bundles |
-| Lua Canvas Studio (macOS) | `examples/lua_canvas_host`, after syncing its asset list from `assets/lua/manifest.txt` |
-| Lua Canvas Studio (macOS, flutter_driver) | The same with `lib/driver_main.dart` |
 | Lua: run current file | The open `.tl`/`.lua` entry without an app |
 
 `.vscode/settings.json` points the Dart extension at the SDK that fvm links

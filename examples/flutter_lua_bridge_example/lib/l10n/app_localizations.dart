@@ -101,26 +101,200 @@ abstract class AppLocalizations {
   /// Application title
   ///
   /// In en, this message translates to:
-  /// **'Flutter Lua Bridge Demo'**
+  /// **'flutter_lua_bridge step by step'**
   String get appTitle;
 
-  /// No description provided for @testListTitle.
+  /// No description provided for @homeIntro.
   ///
   /// In en, this message translates to:
-  /// **'Flutter Lua Bridge - Test List'**
-  String get testListTitle;
+  /// **'Each chapter adds one ability to the previous ones. Open a chapter to try it; the files it lists are the code to read.'**
+  String get homeIntro;
 
-  /// No description provided for @testListSubtitle.
+  /// No description provided for @chapterFiles.
   ///
   /// In en, this message translates to:
-  /// **'Tap an item below to run the corresponding test'**
-  String get testListSubtitle;
+  /// **'Files'**
+  String get chapterFiles;
 
-  /// No description provided for @bridgeBasicTest.
+  /// No description provided for @luaSource.
   ///
   /// In en, this message translates to:
-  /// **'Bridge Basic Test'**
-  String get bridgeBasicTest;
+  /// **'Lua source'**
+  String get luaSource;
+
+  /// No description provided for @run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get run;
+
+  /// No description provided for @chapter1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Lua and read the results'**
+  String get chapter1Title;
+
+  /// No description provided for @chapter1Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'LuaRuntime, run, globals, toDart, calling a Lua function'**
+  String get chapter1Summary;
+
+  /// No description provided for @chapter1Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'The Lua file below sets globals, like a configuration file whose values can be computed. Dart runs it with lua.run, reads each global with lua[\'name\'], copies tables with toDart(), and calls the Lua function greeting.'**
+  String get chapter1Intro;
+
+  /// No description provided for @chapter2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Lua calls Dart functions'**
+  String get chapter2Title;
+
+  /// No description provided for @chapter2Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'lua.function, and asynchronous functions that return a Future'**
+  String get chapter2Summary;
+
+  /// No description provided for @chapter2Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Dart registers two functions as Lua globals. format_price returns at once; fetch_user returns a Future, like a network request. Lua calls both the same way, and while it waits for fetch_user the app keeps running. Dart runs the chunk with callAsync, which is what lets Lua wait. For user 404 the Future fails, which is an error in Lua.'**
+  String get chapter2Intro;
+
+  /// No description provided for @chapter3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed contracts'**
+  String get chapter3Title;
+
+  /// No description provided for @chapter3Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'@LuaApi / @DartApi, build_runner and Teal: no names written as strings'**
+  String get chapter3Summary;
+
+  /// No description provided for @chapter3Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'lib/bridge/scenarios.dart declares the API as Dart abstract classes; build_runner generates the Dart clients, the host registration and the Teal declarations from it. The same contract is implemented four ways: plain Lua, Teal type checked at build time, Lua choosing a formula at run time, and Lua calling Dart (@DartApi), here also asynchronously.'**
+  String get chapter3Intro;
+
+  /// No description provided for @chapter3Smallest.
+  ///
+  /// In en, this message translates to:
+  /// **'The smallest contract: BasicApi.run()'**
+  String get chapter3Smallest;
+
+  /// No description provided for @chapter4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety levels O1 / O2 / O3'**
+  String get chapter4Title;
+
+  /// No description provided for @chapter4Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'What each level checks, how it reports a wrong result, and what it costs'**
+  String get chapter4Summary;
+
+  /// No description provided for @chapter5Title.
+  ///
+  /// In en, this message translates to:
+  /// **'A background isolate: LuaWorker'**
+  String get chapter5Title;
+
+  /// No description provided for @chapter5Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Long Lua work without freezing the UI; timeout and interrupt'**
+  String get chapter5Summary;
+
+  /// No description provided for @chapter5Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'A LuaRuntime runs on the isolate that created it, so long Lua work freezes the UI: watch the spinner. A LuaWorker runs a runtime of its own on a background isolate; arguments and results are plain data. A timeout stops even an endless loop.'**
+  String get chapter5Intro;
+
+  /// No description provided for @chapter5OnUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Count primes on the UI isolate'**
+  String get chapter5OnUi;
+
+  /// No description provided for @chapter5OnWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Count primes in the LuaWorker'**
+  String get chapter5OnWorker;
+
+  /// No description provided for @chapter5Forever.
+  ///
+  /// In en, this message translates to:
+  /// **'Endless loop, 500 ms timeout'**
+  String get chapter5Forever;
+
+  /// No description provided for @chapter6Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Screens written in Lua'**
+  String get chapter6Title;
+
+  /// No description provided for @chapter6Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'LuaView, Material and Cupertino widgets, routes between Lua instances'**
+  String get chapter6Summary;
+
+  /// No description provided for @chapter7Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Lua delivered over the network'**
+  String get chapter7Title;
+
+  /// No description provided for @chapter7Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified bundles, a cache, and falling back from a bad version'**
+  String get chapter7Summary;
+
+  /// No description provided for @chapter8Title.
+  ///
+  /// In en, this message translates to:
+  /// **'A canvas: Lua decides what to draw'**
+  String get chapter8Title;
+
+  /// No description provided for @chapter8Summary.
+  ///
+  /// In en, this message translates to:
+  /// **'A display list per frame from a LuaWorker, painted by Dart'**
+  String get chapter8Summary;
+
+  /// No description provided for @chapter8Intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Lua returns a list of shapes for each frame, and a CustomPainter draws them. Whatever the number of shapes, one call crosses the boundary per frame, and it runs in a LuaWorker, so the UI isolate only paints.'**
+  String get chapter8Intro;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resume;
+
+  /// No description provided for @chapter9Title.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole app: a card battle game'**
+  String get chapter9Title;
 
   /// No description provided for @luaVersion.
   ///
@@ -139,18 +313,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Random value B'**
   String get randomValueB;
-
-  /// No description provided for @runBridgeTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Run Bridge Test'**
-  String get runBridgeTest;
-
-  /// No description provided for @gameDemoTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Card Battle Game Test'**
-  String get gameDemoTest;
 
   /// No description provided for @gameDemoSubtitle.
   ///

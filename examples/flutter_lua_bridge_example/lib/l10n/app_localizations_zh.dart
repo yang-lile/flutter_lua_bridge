@@ -10,16 +10,109 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Flutter Lua Bridge Demo';
+  String get appTitle => 'flutter_lua_bridge 分步示例';
 
   @override
-  String get testListTitle => 'Flutter Lua Bridge - 测试列表';
+  String get homeIntro => '每一章在前几章的基础上加一项能力。打开一章试一试，列出的文件就是要读的代码。';
 
   @override
-  String get testListSubtitle => '点击下方列表项运行对应测试';
+  String get chapterFiles => '文件';
 
   @override
-  String get bridgeBasicTest => 'Bridge 基础测试';
+  String get luaSource => 'Lua 源码';
+
+  @override
+  String get run => '运行';
+
+  @override
+  String get chapter1Title => '运行 Lua，读取结果';
+
+  @override
+  String get chapter1Summary => 'LuaRuntime、run、全局变量、toDart、调用 Lua 函数';
+
+  @override
+  String get chapter1Intro =>
+      '下面的 Lua 文件设置了一些全局变量，像一个值可以计算的配置文件。Dart 用 lua.run 运行它，用 lua[\'名字\'] 读取全局变量，用 toDart() 复制表，再调用 Lua 函数 greeting。';
+
+  @override
+  String get chapter2Title => 'Lua 调用 Dart 函数';
+
+  @override
+  String get chapter2Summary => 'lua.function，以及返回 Future 的异步函数';
+
+  @override
+  String get chapter2Intro =>
+      'Dart 把两个函数注册成 Lua 全局变量。format_price 立即返回；fetch_user 返回 Future，就像一次网络请求。Lua 用同样的方式调用它们，等 fetch_user 的时候界面照常运行。Dart 用 callAsync 运行这段代码，Lua 才能等待。用户 404 会让 Future 失败，在 Lua 里就是一个错误。';
+
+  @override
+  String get chapter3Title => '类型安全的契约';
+
+  @override
+  String get chapter3Summary =>
+      '@LuaApi / @DartApi、build_runner 和 Teal：不用把名字写成字符串';
+
+  @override
+  String get chapter3Intro =>
+      'lib/bridge/scenarios.dart 用 Dart 抽象类声明接口，build_runner 据此生成 Dart 客户端、宿主注册代码和 Teal 类型声明。同一个契约有四种实现：纯 Lua、构建时做类型检查的 Teal、运行时选择公式的 Lua，以及调用 Dart（@DartApi）的 Lua，其中还有一个异步方法。';
+
+  @override
+  String get chapter3Smallest => '最小的契约：BasicApi.run()';
+
+  @override
+  String get chapter4Title => '安全级别 O1 / O2 / O3';
+
+  @override
+  String get chapter4Summary => '每一级检查什么、怎样报告错误的结果、各自的开销';
+
+  @override
+  String get chapter5Title => '后台 isolate：LuaWorker';
+
+  @override
+  String get chapter5Summary => '长时间的 Lua 计算不卡界面；超时与中断';
+
+  @override
+  String get chapter5Intro =>
+      'LuaRuntime 在创建它的 isolate 上运行，长时间的 Lua 计算会卡住界面：注意看转圈的动画。LuaWorker 在后台 isolate 上运行自己的 runtime，参数和结果是普通数据。超时连死循环也能停下。';
+
+  @override
+  String get chapter5OnUi => '在界面 isolate 上数质数';
+
+  @override
+  String get chapter5OnWorker => '在 LuaWorker 里数质数';
+
+  @override
+  String get chapter5Forever => '死循环，500 毫秒超时';
+
+  @override
+  String get chapter6Title => '用 Lua 写界面';
+
+  @override
+  String get chapter6Summary => 'LuaView、Material 和 Cupertino 组件、Lua 实例之间的路由';
+
+  @override
+  String get chapter7Title => '远程下发 Lua';
+
+  @override
+  String get chapter7Summary => '校验 bundle、缓存、从坏版本回退';
+
+  @override
+  String get chapter8Title => '画布：Lua 决定画什么';
+
+  @override
+  String get chapter8Summary => 'LuaWorker 每帧给出显示列表，Dart 负责绘制';
+
+  @override
+  String get chapter8Intro =>
+      'Lua 每帧返回一个图形列表，由 CustomPainter 画出来。不管有多少图形，每帧只跨一次边界；这次调用在 LuaWorker 里执行，界面 isolate 只负责绘制。';
+
+  @override
+  String get pause => '暂停';
+
+  @override
+  String get resume => '继续';
+
+  @override
+  String get chapter9Title => '完整应用：抽卡战斗游戏';
 
   @override
   String get luaVersion => 'Lua version';
@@ -29,12 +122,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get randomValueB => 'Random value B';
-
-  @override
-  String get runBridgeTest => '运行 Bridge 测试';
-
-  @override
-  String get gameDemoTest => '抽卡战斗游戏测试';
 
   @override
   String get gameDemoSubtitle => 'Lua 卡牌与公式经类型化接口互操作，可切换 O1/O2/O3';

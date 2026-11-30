@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # The lightweight gate: analyzer, generator tests, generated artifact drift,
-# the example's Lua entries, its game tests, the Teal samples of the widget
-# packages and the tests of the widget and remote packages.
+# the example's Lua entries, its game and Lua screen tests, the Teal samples
+# of the widget packages and the tests of the widget and remote packages.
 #
 # Set DART_CMD / FLUTTER_CMD to use another launcher, for example
 # DART_CMD="fvm dart" FLUTTER_CMD="fvm flutter".
@@ -56,15 +56,15 @@ if grep -rnE "package:flutter/(material|cupertino)\.dart" packages/flutter_lua_b
 fi
 
 if command -v "${flutter_cmd%% *}" >/dev/null 2>&1; then
-  (cd examples/flutter_lua_bridge_example && $flutter_cmd test test/game)
+  # The game, and the Lua screens and remote bundles of chapters 6 and 7.
+  (cd examples/flutter_lua_bridge_example && $flutter_cmd test test/game \
+    test/ui_gallery_test.dart)
   for package in flutter_lua_bridge_ui flutter_lua_bridge_ui_material \
     flutter_lua_bridge_ui_cupertino flutter_lua_bridge_remote; do
     (cd "packages/$package" && $flutter_cmd test)
   done
-  # Every screen of the gallery, driven as widget tests.
-  (cd examples/lua_ui_gallery && $flutter_cmd test)
 else
-  printf '%s\n' 'flutter is unavailable; skipped the example game tests, the widget package tests and the gallery tests.' >&2
+  printf '%s\n' 'flutter is unavailable; skipped the game and Lua screen tests of the example and the widget package tests.' >&2
 fi
 
 printf '%s\n' 'Light CI checks passed.'

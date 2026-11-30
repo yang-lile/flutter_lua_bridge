@@ -2,7 +2,7 @@
 
 | Directory | Content |
 | --- | --- |
-| `src/` | Editable Teal (`.tl`) and Lua (`.lua`) modules |
+| `src/` | Editable Teal (`.tl`) and Lua (`.lua`) modules; `src/chapters/` and `src/ui/` are plain Lua scripts that chapters of the app run |
 | `types/` | Generated `<contract>_bridge.d.tl` declarations; do not edit |
 | `test/` | Entries that run the Lua side without the app |
 

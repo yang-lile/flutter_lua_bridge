@@ -2,7 +2,7 @@
 
 ## Project structure
 
-The repository is a Dart workspace with seven packages and three examples:
+The repository is a Dart workspace with seven packages and one example:
 
 | Area | Responsibility |
 | --- | --- |
@@ -17,9 +17,8 @@ The repository is a Dart workspace with seven packages and three examples:
 | `examples/flutter_lua_bridge_example/lua/src` | Editable Teal and Lua business logic. |
 | `examples/flutter_lua_bridge_example/lua/types` | Generated Teal declarations. |
 | `examples/flutter_lua_bridge_example/assets/lua` | Builder output consumed by Flutter as Lua assets. |
-| `examples/flutter_lua_bridge_example/lib` and `examples/flutter_lua_bridge_example/test` | Example application logic, bridge scenarios, and widget/domain tests. |
-| `examples/lua_ui_gallery` | A macOS app whose screens are Lua scripts: the widget packages, Lua routes and remote bundles, driven by widget tests. |
-| `examples/lua_canvas_host` | Lua output as `rfw` remote widgets and canvas drawings, with the `LuaView` and `rfw` benchmarks. |
+| `examples/flutter_lua_bridge_example/lib` and `examples/flutter_lua_bridge_example/test` | The example app in nine chapters (`lib/chapters`, `lib/ui`, `lib/game`), bridge scenarios, and widget/domain tests. |
+| `examples/flutter_lua_bridge_example/assets/remote` | The Lua bundles that the remote chapter serves from a local HTTP server. |
 | `tool` | Generation with drift check, light CI, full release CI, multi-version tests, the widget packages' Teal sample check and Lua module embedding, the Lua runner for editors, pana scoring, and Podman/act helpers. |
 | `.github/workflows` | A light PR/main workflow and a release-only integration workflow (Ubuntu stages plus macOS/Windows smoke tests). |
 
@@ -125,6 +124,16 @@ real `build_runner build` (and so `build.yaml`) on them and on the example.
 
 ### Example
 
+- The home page and the chapters that are Dart pages
+  (`test/chapters_test.dart`): the chapter list in both languages, a Lua
+  file read as configuration, Lua waiting for an asynchronous Dart
+  function and its failure, every implementation of the contract, a
+  `LuaWorker` computing and stopped by a timeout, and Lua display lists
+  painted frame by frame and paused.
+- The Lua screens and remote bundles (`test/ui_gallery_test.dart`): Lua
+  routes in separate instances, the Material and Cupertino widgets, the
+  lazy core list, and remote bundles (download, bad version, offline,
+  built-in).
 - The card game (`test/game`) loads its typed card catalog, passives and
   skill effects from Lua, and checks that the same seeded battle gives the
   same events with the Dart reference formulas and with the Lua formulas at
@@ -141,18 +150,12 @@ real `build_runner build` (and so `build.yaml`) on them and on the example.
   dynamic Lua, and Dart-host implementations, the last with Lua waiting
   for an asynchronous Dart function.
 
-### Lua UI gallery
-
-- Widget tests drive every screen: Lua routes in separate instances, the
-  Material and Cupertino widgets, the lazy core list, and remote bundles
-  (download, bad version, offline, built-in) (`test/gallery_test.dart`).
-
 ## Execution tiers
 
 | Tier | Trigger | Checks |
 | --- | --- | --- |
-| Light | Pull requests and pushes to `main` | `tool/ci.sh light`: analyzer, builders with generated artifact drift, all generator tests (including Teal on the default Lua), the runtime tests, the example's Lua entries and game tests, the Teal samples and tests of the widget and remote packages, the widget package layering check, and the gallery tests. |
-| Release integration | Published GitHub Release or manual dispatch | Full `tool/ci.sh` as parallel jobs: native sanitizer on every bundled Lua release; runtime, generator, example Lua, widget and remote package tests on the other releases; the example's bridge, scenario and widget tests; plus macOS/Windows smoke tests. |
+| Light | Pull requests and pushes to `main` | `tool/ci.sh light`: analyzer, builders with generated artifact drift, all generator tests (including Teal on the default Lua), the runtime tests, the example's Lua entries, game tests and Lua screen tests, the Teal samples and tests of the widget and remote packages, and the widget package layering check. |
+| Release integration | Published GitHub Release or manual dispatch | Full `tool/ci.sh` as parallel jobs: native sanitizer on every bundled Lua release; runtime, generator, example Lua, widget and remote package tests on the other releases; the example's bridge, scenario and chapter tests; plus macOS/Windows smoke tests. |
 | Local | Developer choice | `./tool/ci_light.sh` for fast feedback, `./tool/ci.sh` before a release, or `./tool/ci_podman.sh` for workflow emulation. The example's `integration_test` (the whole app on macOS) runs only here, by hand. |
 
 Two independent test implementations were compared before consolidating this

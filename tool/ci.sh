@@ -52,7 +52,7 @@ stage_example() {
   (cd examples/flutter_lua_bridge_example && $flutter_cmd test \
     test/bridge \
     test/scenarios \
-    test/widget_test.dart)
+    test/chapters_test.dart)
 }
 
 if [ "$#" -eq 0 ]; then
