@@ -145,19 +145,29 @@ void main() {
     await tester.pump();
 
     // 303 primes below 2000.
-    await tester.tap(find.text('在 LuaWorker 里数质数'));
-    await until(tester, find.textContaining('303 ('));
+    await tester.tap(find.textContaining('LuaWorker：'));
+    await until(tester, find.textContaining('count_primes(2000) = 303'));
+    expect(find.textContaining('界面卡住 '), findsOneWidget);
 
     await tester.tap(find.text('死循环，500 毫秒超时'));
-    await until(tester, find.textContaining('interrupted'));
+    await until(tester, find.textContaining('forever() = interrupted'));
 
     // The worker is still usable after the timeout.
-    await tester.tap(find.text('在 LuaWorker 里数质数'));
-    await until(tester, find.textContaining('303 ('));
+    await tester.tap(find.textContaining('LuaWorker：'));
+    await tester.pump();
+    expect(find.textContaining('count_primes(2000) = 303'), findsNothing);
+    await until(tester, find.textContaining('count_primes(2000) = 303'));
 
-    await tester.tap(find.text('在界面 isolate 上数质数'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await until(tester, find.textContaining('303 ('));
+    // Without an isolate the call gives the same result.
+    await tester.tap(find.textContaining('不开 isolate：'));
+    await until(
+      tester,
+      find.descendant(
+        of: find.byType(Card).first,
+        matching: find.textContaining('count_primes(2000) = 303'),
+      ),
+    );
+    expect(find.textContaining('count_primes(2000) = 303'), findsNWidgets(2));
   });
 
   testWidgets('chapter 8: Lua display lists are painted frame by frame', (

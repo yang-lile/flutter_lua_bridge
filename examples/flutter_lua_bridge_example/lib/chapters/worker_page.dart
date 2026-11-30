@@ -1,4 +1,6 @@
-// Chapter 5: Lua work on a background isolate with LuaWorker.
+// Chapter 5: Lua work on a background isolate with LuaWorker, next to the
+// same work as a synchronous call.
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,8 +10,13 @@ import 'chapter_page.dart';
 
 const _asset = 'assets/lua/chapters/worker.lua';
 
-/// How far `count_primes` counts: long enough to see the UI freeze.
-const primeLimit = 600000;
+/// How far `count_primes` counts: about a second. A shorter freeze is
+/// measured but hard to see.
+const primeLimit = 1500000;
+
+/// What a run gave: its value or error, how long it took, and the longest
+/// time the UI went without drawing a frame meanwhile.
+typedef _Outcome = ({String text, bool failed, int milliseconds, int pause});
 
 class WorkerPage extends StatefulWidget {
   const WorkerPage({super.key, this.limit = primeLimit});
@@ -21,15 +28,30 @@ class WorkerPage extends StatefulWidget {
   State<WorkerPage> createState() => _WorkerPageState();
 }
 
-class _WorkerPageState extends State<WorkerPage> {
+class _WorkerPageState extends State<WorkerPage>
+    with SingleTickerProviderStateMixin {
   late final Future<String> _source = rootBundle.loadString(_asset);
 
   /// Started once and reused: a worker is an isolate with a runtime, so
   /// keep one for many calls rather than one per call.
   late final Future<LuaWorker> _worker = _startWorker();
-  bool _busy = false;
-  String? _result;
-  bool _failed = false;
+
+  /// Ticks once per frame, to measure the pauses between frames.
+  late final Ticker _frames = createTicker(_frame);
+  final _sinceFrame = Stopwatch()..start();
+  int _longestPause = 0;
+
+  /// The time between the latest frames, drawn as bars.
+  final _gaps = FrameGaps();
+
+  int? _running;
+  final _outcomes = <int, _Outcome>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _frames.start();
+  }
 
   Future<LuaWorker> _startWorker() async {
     final worker = await LuaWorker.spawn(debugName: 'chapter 5');
@@ -38,57 +60,72 @@ class _WorkerPageState extends State<WorkerPage> {
     return worker;
   }
 
+  void _frame(Duration _) {
+    final pause = _sinceFrame.elapsedMilliseconds;
+    if (pause > _longestPause) _longestPause = pause;
+    _sinceFrame.reset();
+    _gaps.add(pause);
+  }
+
   @override
   void dispose() {
+    _frames.dispose();
+    _gaps.dispose();
     // Closing stops a call that is still running.
     _worker.then((worker) => worker.close()).ignore();
     super.dispose();
   }
 
-  Future<void> _measure(Future<Object?> Function() work) async {
+  Future<void> _measure(int index, Future<Object?> Function() work) async {
     setState(() {
-      _busy = true;
-      _result = null;
+      _running = index;
+      _outcomes.remove(index);
     });
+    // A frame with the button disabled, then measure from there.
+    await SchedulerBinding.instance.endOfFrame;
+    _longestPause = 0;
+    _sinceFrame.reset();
     final watch = Stopwatch()..start();
+    String text;
+    var failed = false;
     try {
-      final value = await work();
-      _show('$value (${watch.elapsedMilliseconds} ms)', failed: false);
+      text = '${await work()}';
     } on LuaBridgeException catch (e) {
-      _show(
-        '${e.status.name}: ${e.message} '
-        '(${watch.elapsedMilliseconds} ms)',
-        failed: true,
-      );
+      text = '${e.status.name}: ${e.message}';
+      failed = true;
     } on StateError {
-      // The page closed the worker while the call ran.
+      return; // The page closed the worker while the call ran.
     }
-  }
-
-  void _show(String text, {required bool failed}) {
+    final milliseconds = watch.elapsedMilliseconds;
+    if (!mounted) return;
+    // The frame after the work ends a pause too.
+    setState(() {});
+    await SchedulerBinding.instance.endOfFrame;
     if (!mounted) return;
     setState(() {
-      _busy = false;
-      _result = text;
-      _failed = failed;
+      _running = null;
+      _outcomes[index] = (
+        text: text,
+        failed: failed,
+        milliseconds: milliseconds,
+        pause: _longestPause,
+      );
     });
   }
 
-  /// On this isolate: nothing else runs until Lua returns, not even the
-  /// spinner.
+  /// No isolate: the call runs on the UI thread, and nothing else runs
+  /// until Lua returns, not even the spinner.
   Future<Object?> _onUiIsolate() async {
-    final source = await _source;
-    // Lets the spinner show before the UI freezes.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
     final lua = LuaRuntime.create();
     try {
-      lua.run(source);
+      lua.run(await _source);
       return (lua['count_primes'] as LuaFunction).call([widget.limit]).single;
     } finally {
       lua.close();
     }
   }
 
+  /// The same call in the worker: this isolate only waits for the answer.
   Future<Object?> _inWorker() async =>
       (await (await _worker).call('count_primes', [widget.limit])).single;
 
@@ -102,6 +139,11 @@ class _WorkerPageState extends State<WorkerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final runs = [
+      (l10n.chapter5OnUi, 'count_primes(${widget.limit})', _onUiIsolate),
+      (l10n.chapter5OnWorker, 'count_primes(${widget.limit})', _inWorker),
+      (l10n.chapter5Forever, 'forever()', _forever),
+    ];
     return ChapterPage(
       title: l10n.chapter5Title,
       intro: l10n.chapter5Intro,
@@ -114,20 +156,84 @@ class _WorkerPageState extends State<WorkerPage> {
           ),
         ),
         const SizedBox(height: 16),
-        for (final (label, work) in [
-          (l10n.chapter5OnUi, _onUiIsolate),
-          (l10n.chapter5OnWorker, _inWorker),
-          (l10n.chapter5Forever, _forever),
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: FilledButton.tonal(
-              onPressed: _busy ? null : () => _measure(work),
-              child: Text(label),
+        SizedBox(
+          height: 48,
+          child: CustomPaint(painter: _FrameGapsPainter(_gaps)),
+        ),
+        Center(child: Text(l10n.chapter5Spinner)),
+        const SizedBox(height: 16),
+        for (final (index, (label, call, work)) in runs.indexed)
+          Card(
+            // The run in progress stands out.
+            color: _running == index
+                ? Theme.of(context).colorScheme.primaryContainer
+                : null,
+            child: ListTile(
+              title: Text(label),
+              subtitle: switch (_outcomes[index]) {
+                _ when _running == index => Text(
+                  '$call\n${l10n.chapter5Running}',
+                ),
+                null => Text(call),
+                final outcome => Text(
+                  '$call = ${outcome.text}\n'
+                  '${outcome.milliseconds} ms · '
+                  '${l10n.chapter5Stall(outcome.pause)}',
+                  style: TextStyle(color: outcome.failed ? Colors.red : null),
+                ),
+              },
+              isThreeLine: _running == index || _outcomes[index] != null,
+              trailing: Icon(
+                _running == index ? Icons.hourglass_top : Icons.play_arrow,
+              ),
+              enabled: _running == null || _running == index,
+              onTap: _running == null ? () => _measure(index, work) : null,
             ),
           ),
-        if (_result case final result?) ResultText(result, error: _failed),
       ],
     );
   }
+}
+
+/// The time between the latest frames, in milliseconds, oldest first.
+class FrameGaps extends ChangeNotifier {
+  static const _kept = 180;
+  final values = <int>[];
+
+  void add(int milliseconds) {
+    values.add(milliseconds);
+    if (values.length > _kept) values.removeAt(0);
+    notifyListeners();
+  }
+}
+
+/// One bar per frame: its height is the time since the frame before, and a
+/// frame that came late is red.
+class _FrameGapsPainter extends CustomPainter {
+  _FrameGapsPainter(this.gaps) : super(repaint: gaps);
+
+  final FrameGaps gaps;
+
+  /// A bar this long fills the height.
+  static const _full = 1000;
+
+  /// A frame later than this was a freeze the user can see.
+  static const _late = 50;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width / FrameGaps._kept;
+    final paint = Paint();
+    for (final (i, gap) in gaps.values.indexed) {
+      final height = (gap / _full).clamp(0.04, 1.0) * size.height;
+      paint.color = gap > _late ? Colors.red : Colors.green;
+      canvas.drawRect(
+        Rect.fromLTWH(i * width, size.height - height, width, height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FrameGapsPainter old) => old.gaps != gaps;
 }

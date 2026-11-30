@@ -1,0 +1,18 @@
+{
+  "runtime.create_close": 20.0,
+  "run.small_chunk": 4.0,
+  "run.define_functions": 8.0,
+  "call.dart_to_lua": 0.2,
+  "call.lua_to_dart": 0.24,
+  "data.lua_to_dart.10": 37.0,
+  "data.dart_to_lua.10": 49.0,
+  "data.lua_to_dart.100": 126.0,
+  "data.dart_to_lua.100": 88.0,
+  "data.lua_to_dart.1000": 1265.0,
+  "data.dart_to_lua.1000": 932.0,
+  "data.string_round_trip.140kb": 457.0,
+  "async.await_future": 36.0,
+  "worker.spawn_close": 172.0,
+  "worker.call_round_trip": 45.0,
+  "worker.call_1000_shapes": 1405.0
+}

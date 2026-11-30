@@ -72,16 +72,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chapter5Intro =>
-      'LuaRuntime 在创建它的 isolate 上运行，长时间的 Lua 计算会卡住界面：注意看转圈的动画。LuaWorker 在后台 isolate 上运行自己的 runtime，参数和结果是普通数据。超时连死循环也能停下。';
+      'LuaRuntime 在创建它的 isolate 上运行。不开后台 isolate 时，耗时的 Lua 调用直接占住界面线程，应用会卡住直到它返回：注意转圈动画会停住。LuaWorker 在后台 isolate 上运行自己的 runtime，动画照常转动。两个都运行一次，对比界面卡住的时间。超时连死循环也能停下。';
 
   @override
-  String get chapter5OnUi => '在界面 isolate 上数质数';
+  String get chapter5OnUi => '不开 isolate：Lua 直接在界面线程上运行';
 
   @override
-  String get chapter5OnWorker => '在 LuaWorker 里数质数';
+  String get chapter5OnWorker => 'LuaWorker：Lua 在后台 isolate 上运行';
 
   @override
   String get chapter5Forever => '死循环，500 毫秒超时';
+
+  @override
+  String chapter5Stall(int ms) {
+    return '界面卡住 $ms 毫秒';
+  }
 
   @override
   String get chapter6Title => '用 Lua 写界面';
@@ -507,4 +512,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get perBattle => '整场战斗';
+
+  @override
+  String get chapter5Running => '运行中…';
+
+  @override
+  String get chapter5Spinner => '界面每一帧的间隔：又高又红的一条就是卡顿';
 }

@@ -19,10 +19,18 @@
   "chapter4Summary": "What each level checks, how it reports a wrong result, and what it costs",
   "chapter5Title": "A background isolate: LuaWorker",
   "chapter5Summary": "Long Lua work without freezing the UI; timeout and interrupt",
-  "chapter5Intro": "A LuaRuntime runs on the isolate that created it, so long Lua work freezes the UI: watch the spinner. A LuaWorker runs a runtime of its own on a background isolate; arguments and results are plain data. A timeout stops even an endless loop.",
-  "chapter5OnUi": "Count primes on the UI isolate",
-  "chapter5OnWorker": "Count primes in the LuaWorker",
+  "chapter5Intro": "A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop.",
+  "chapter5OnUi": "No isolate: Lua runs on the UI thread",
+  "chapter5OnWorker": "LuaWorker: Lua runs on a background isolate",
   "chapter5Forever": "Endless loop, 500 ms timeout",
+  "chapter5Stall": "the UI stopped for {ms} ms",
+  "@chapter5Stall": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
   "chapter6Title": "Screens written in Lua",
   "chapter6Summary": "LuaView, Material and Cupertino widgets, routes between Lua instances",
   "chapter7Title": "Lua delivered over the network",
@@ -306,5 +314,7 @@
   "benchmarkHint": "Runs in a background isolate with its own LuaRuntime; formula calls in µs, full battles in ms (they include the O1 card API calls)",
   "runBenchmark": "Run benchmark",
   "benchmarkRunning": "Running…",
-  "perBattle": "battle"
+  "perBattle": "battle",
+  "chapter5Running": "Running…",
+  "chapter5Spinner": "Time between frames of the UI: a tall red bar is a freeze"
 }

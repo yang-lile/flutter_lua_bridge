@@ -77,16 +77,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chapter5Intro =>
-      'A LuaRuntime runs on the isolate that created it, so long Lua work freezes the UI: watch the spinner. A LuaWorker runs a runtime of its own on a background isolate; arguments and results are plain data. A timeout stops even an endless loop.';
+      'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop.';
 
   @override
-  String get chapter5OnUi => 'Count primes on the UI isolate';
+  String get chapter5OnUi => 'No isolate: Lua runs on the UI thread';
 
   @override
-  String get chapter5OnWorker => 'Count primes in the LuaWorker';
+  String get chapter5OnWorker => 'LuaWorker: Lua runs on a background isolate';
 
   @override
   String get chapter5Forever => 'Endless loop, 500 ms timeout';
+
+  @override
+  String chapter5Stall(int ms) {
+    return 'the UI stopped for $ms ms';
+  }
 
   @override
   String get chapter6Title => 'Screens written in Lua';
@@ -520,4 +525,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get perBattle => 'battle';
+
+  @override
+  String get chapter5Running => 'Running…';
+
+  @override
+  String get chapter5Spinner =>
+      'Time between frames of the UI: a tall red bar is a freeze';
 }

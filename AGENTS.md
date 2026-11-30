@@ -55,6 +55,11 @@ package, Lua routes and remote bundles; extend their screens
 features. A new ability of the library gets a chapter or joins the one it
 belongs to, with a test in `test/chapters_test.dart`.
 
+`benchmarks/` measures what the bridge and the Lua-driven UI cost
+(`./tool/benchmark.sh`, see `benchmarks/README.md`). A change that may cost
+time is checked against the baseline there, and a new hot path gets a
+measurement.
+
 The runtime package must not depend on the code generator. The generator
 depends on the runtime: Teal is compiled by `tl.lua` running on `LuaRuntime`
 in the `teal_worker` process, because a build script has no native assets.

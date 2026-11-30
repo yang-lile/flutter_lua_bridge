@@ -54,6 +54,20 @@ On Apple Silicon, the native ASan test may still fail under amd64 emulation;
 use `./tool/ci.sh` on the host or the GitHub release workflow for the
 authoritative native check.
 
+## Benchmarks
+
+`benchmarks/` measures what the bridge and the Lua-driven UI cost, and
+compares the numbers with a baseline (see `benchmarks/README.md`):
+
+```sh
+FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh            # numbers next to the baseline
+FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh --check    # fail when one is 1.5x slower
+FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh --update   # replace the baseline
+```
+
+Timings depend on the machine, so the gates do not run them. Run `--update`
+before a change that may cost time, and `--check` after it.
+
 ## VS Code
 
 Open the repository root. `.vscode/launch.json` (Run and Debug, F5) has:

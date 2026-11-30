@@ -243,9 +243,10 @@ The Lua side of a one-item change stays at 0.02–0.03 ms for any list size.
 What grows with a `Column` is Flutter laying out every child; `ListView`
 lays out the visible ones and `ListView.builder` also builds only those.
 Swapping the whole library in `package:rfw` costs about 100 ms for 1000
-such items. The benchmark was part of the `lua_canvas_host` example, which
-has been removed; it is in the git history
-(`examples/lua_canvas_host/lib/bench_lua_view.dart`).
+such items. The table comes from a profile build of the benchmark that is
+now `benchmarks/benchmark/ui_benchmark.dart` in the repository, which
+measures the same cases with `flutter test` and compares them with a
+baseline.
 
 Lua runs synchronously on the isolate that created the runtime. Give the
 runtime a memory limit for code you do not trust, and keep long work out of

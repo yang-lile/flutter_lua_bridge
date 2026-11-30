@@ -140,6 +140,8 @@ Other assistants can read the same file as instructions.
   Teal, the safety levels, `LuaWorker`, screens written in Lua, remote
   bundles, a canvas drawn from Lua display lists, and a card battle game
   that uses it all.
+- [`benchmarks`](benchmarks): what the bridge and a Lua-driven UI cost, as
+  numbers compared with a baseline (`./tool/benchmark.sh`).
 - [Lua Studio](https://github.com/yang-lile/lua_studio), a separate
   repository: write Lua apps on an Android phone with these packages, run
   them, and package them as APKs signed on the device, like AndroLua.

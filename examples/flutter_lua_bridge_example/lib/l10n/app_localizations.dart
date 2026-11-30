@@ -215,19 +215,19 @@ abstract class AppLocalizations {
   /// No description provided for @chapter5Intro.
   ///
   /// In en, this message translates to:
-  /// **'A LuaRuntime runs on the isolate that created it, so long Lua work freezes the UI: watch the spinner. A LuaWorker runs a runtime of its own on a background isolate; arguments and results are plain data. A timeout stops even an endless loop.'**
+  /// **'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop.'**
   String get chapter5Intro;
 
   /// No description provided for @chapter5OnUi.
   ///
   /// In en, this message translates to:
-  /// **'Count primes on the UI isolate'**
+  /// **'No isolate: Lua runs on the UI thread'**
   String get chapter5OnUi;
 
   /// No description provided for @chapter5OnWorker.
   ///
   /// In en, this message translates to:
-  /// **'Count primes in the LuaWorker'**
+  /// **'LuaWorker: Lua runs on a background isolate'**
   String get chapter5OnWorker;
 
   /// No description provided for @chapter5Forever.
@@ -235,6 +235,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Endless loop, 500 ms timeout'**
   String get chapter5Forever;
+
+  /// No description provided for @chapter5Stall.
+  ///
+  /// In en, this message translates to:
+  /// **'the UI stopped for {ms} ms'**
+  String chapter5Stall(int ms);
 
   /// No description provided for @chapter6Title.
   ///
@@ -1003,6 +1009,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'battle'**
   String get perBattle;
+
+  /// No description provided for @chapter5Running.
+  ///
+  /// In en, this message translates to:
+  /// **'Running…'**
+  String get chapter5Running;
+
+  /// No description provided for @chapter5Spinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Time between frames of the UI: a tall red bar is a freeze'**
+  String get chapter5Spinner;
 }
 
 class _AppLocalizationsDelegate

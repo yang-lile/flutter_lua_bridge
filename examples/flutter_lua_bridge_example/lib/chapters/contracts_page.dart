@@ -16,7 +16,8 @@ const operations = ['affine', 'double', 'missing', 'offline'];
 
 String _show(LuaCallResult<CalculationResult> result) => switch (result) {
   LuaSuccess(:final value) => '${value.value} (${value.implementation})',
-  LuaFailure(:final kind, :final message) => 'LuaFailure.$kind: $message',
+  LuaFailure(:final kind, :final message) =>
+    'LuaFailure.${kind.name}: $message',
 };
 
 /// Calls every implementation of the scenarios contract with [operation]

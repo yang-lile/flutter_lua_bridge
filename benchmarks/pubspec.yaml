@@ -1,0 +1,20 @@
+name: flutter_lua_bridge_benchmarks
+description: "Benchmarks of flutter_lua_bridge: the cost of the bridge and of a Lua-driven UI, with a baseline to compare against."
+publish_to: none
+version: 1.0.0
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge_ui: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
