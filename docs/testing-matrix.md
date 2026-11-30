@@ -53,7 +53,10 @@ Implemented in `packages/flutter_lua_bridge_codegen_annotation/test/annotations_
   archive URL, and builds the native library.
 
 Fast codec checks are in `packages/flutter_lua_bridge/test/codecs_test.dart`,
-the runtime checks in `test/lua_runtime_test.dart`, `LuaWorker` (plain
+the runtime checks in `test/lua_runtime_test.dart`, tables read as data
+(what `toDart` copies and refuses, the copy limits, functions, coroutines
+and userdata reached through handles, Dart data written as tables) in
+`test/table_data_test.dart`, `LuaWorker` (plain
 data both ways, errors, timeout and interrupt of endless loops and of
 calls that wait for a future, ordering, close, memory limit, setup, program
 exit and collection without close) in

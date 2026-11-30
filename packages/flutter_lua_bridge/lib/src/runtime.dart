@@ -1117,8 +1117,13 @@ final class LuaTable extends LuaRef {
 
   /// A deep copy as plain Dart data, read without running metamethods. A
   /// table whose keys are exactly `1..n` becomes a `List`, any other table a
-  /// `Map` (an empty table is an empty `Map`). Fails if the table holds a
-  /// cycle, a function, a userdata or a coroutine.
+  /// `Map` (an empty table is an empty `Map`), with `int` and `String` keys.
+  ///
+  /// Fails if the table holds a cycle, a function, a userdata, a coroutine,
+  /// a key that is not a string or an integer, or a string that is not
+  /// UTF-8, and if it is nested more than 64 levels deep or has more than
+  /// 100000 keys and values in total (about 50000 entries). Read such
+  /// tables through the handle instead: [get], [entries], [sequence].
   Object toDart() => runtime._enter((arena) {
     final r = runtime;
     r._ok(flb_copy(r._state, r._value(arena, this), r._out));

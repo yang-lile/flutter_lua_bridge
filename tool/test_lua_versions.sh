@@ -66,7 +66,7 @@ run_with() {
   printf '\nhooks:\n  user_defines:\n    flutter_lua_bridge:\n      %s\n' "$2" >> "$pubspec"
   printf '%s\n' "== Lua $1 ($2)"
   (cd "$package" && FLB_EXPECT_LUA_VERSION=$1 $dart_cmd --suppress-analytics test \
-    test/lua_runtime_test.dart)
+    test/lua_runtime_test.dart test/table_data_test.dart)
   (cd "$codegen" && $dart_cmd --suppress-analytics test \
     test/runtime_test.dart test/levels_test.dart)
   (cd "$codegen" && $dart_cmd --suppress-analytics test -P teal-worker)
