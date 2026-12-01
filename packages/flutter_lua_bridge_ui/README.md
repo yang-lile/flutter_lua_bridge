@@ -8,12 +8,25 @@ value render again in Lua, cross to Dart and rebuild in Flutter.
 
 The package depends on `package:flutter/widgets.dart` only. Material and
 Cupertino widgets come from
-[`flutter_lua_bridge_ui_material`](https://pub.dev/packages/flutter_lua_bridge_ui_material)
+[`flutter_lua_bridge_ui_material`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/packages/flutter_lua_bridge_ui_material)
 and
-[`flutter_lua_bridge_ui_cupertino`](https://pub.dev/packages/flutter_lua_bridge_ui_cupertino),
+[`flutter_lua_bridge_ui_cupertino`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/packages/flutter_lua_bridge_ui_cupertino),
 registered the same way as application widgets, so a core-only app never
 pulls them in. To deliver scripts over the network, see
-[`flutter_lua_bridge_remote`](https://pub.dev/packages/flutter_lua_bridge_remote).
+[`flutter_lua_bridge_remote`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/packages/flutter_lua_bridge_remote).
+
+## Install
+
+The package is not on pub.dev. Depend on it from this repository, and
+override the packages of the repository it depends on the same way:
+
+```yaml
+dependencies:
+  flutter_lua_bridge_ui:
+    git:
+      url: https://github.com/yang-lile/flutter_lua_bridge
+      path: packages/flutter_lua_bridge_ui
+```
 
 ## Usage
 

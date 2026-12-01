@@ -1,7 +1,7 @@
 # flutter_lua_bridge_ui_cupertino
 
 Cupertino widgets for
-[`flutter_lua_bridge_ui`](https://pub.dev/packages/flutter_lua_bridge_ui):
+[`flutter_lua_bridge_ui`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/packages/flutter_lua_bridge_ui):
 a widget registry for `package:cupertino_ui` and the `flb.ui.cupertino` Lua
 module. It does not depend on Material.
 
@@ -35,6 +35,19 @@ return App {
     }
   end,
 }
+```
+
+## Install
+
+The package is not on pub.dev. Depend on it from this repository, and
+override the packages of the repository it depends on the same way:
+
+```yaml
+dependencies:
+  flutter_lua_bridge_ui_cupertino:
+    git:
+      url: https://github.com/yang-lile/flutter_lua_bridge
+      path: packages/flutter_lua_bridge_ui_cupertino
 ```
 
 ## Widgets

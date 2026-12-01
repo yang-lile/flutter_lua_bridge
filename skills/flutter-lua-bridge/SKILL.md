@@ -210,7 +210,8 @@ From Dart tests: `await LuaRunner().run('lua/test/x_test.tl')` from
 
 ## Widgets from Lua (flutter_lua_bridge_ui)
 
-`flutter pub add flutter_lua_bridge_ui`. `LuaView(runtime:, source:)` runs a
+Not on pub.dev: depend on `packages/flutter_lua_bridge_ui` of the
+repository with a git or path dependency. `LuaView(runtime:, source:)` runs a
 chunk that returns `App {...}` and shows its widgets. Widgets, value types
 and `App` are globals written like Flutter, with braces; `ui` holds the
 helpers. The package depends on `package:flutter/widgets.dart` only.

@@ -4,6 +4,9 @@ version: 0.1.0
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 
+# Not on pub.dev: used from this repository.
+publish_to: none
+
 resolution: workspace
 
 environment:

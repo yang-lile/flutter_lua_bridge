@@ -34,7 +34,8 @@ details. `flutter_lua_bridge_codegen_annotation` is unchanged at 0.2.0.
 
 ### New packages
 
-They require `flutter_lua_bridge` 0.3.0.
+In this repository only, not on pub.dev. They require
+`flutter_lua_bridge` 0.3.0.
 
 - `flutter_lua_bridge_ui` 0.1.0: Flutter widget trees written in Lua
   (`LuaView`), with reactive stores, components, Dart functions for Lua and

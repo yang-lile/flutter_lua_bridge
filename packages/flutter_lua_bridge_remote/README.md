@@ -1,7 +1,7 @@
 # flutter_lua_bridge_remote
 
 Deliver Lua apps to a Flutter app that uses
-[`flutter_lua_bridge_ui`](https://pub.dev/packages/flutter_lua_bridge_ui):
+[`flutter_lua_bridge_ui`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/packages/flutter_lua_bridge_ui):
 fetch a bundle of Lua modules, verify it, cache it, show it, and fall back
 to the last version that worked.
 
@@ -16,6 +16,19 @@ RemoteLuaView(
   loading: (context) => const Center(child: CircularProgressIndicator()),
   fallback: (context, error) => const Text('Unavailable'),
 )
+```
+
+## Install
+
+The package is not on pub.dev. Depend on it from this repository, and
+override the packages of the repository it depends on the same way:
+
+```yaml
+dependencies:
+  flutter_lua_bridge_remote:
+    git:
+      url: https://github.com/yang-lile/flutter_lua_bridge
+      path: packages/flutter_lua_bridge_remote
 ```
 
 ## Bundles

@@ -88,12 +88,13 @@ cannot attach to Lua Canvas Studio, the task "canvas: build and open
 ## Publishing
 
 [Melos](https://melos.invertase.dev) (a dev dependency of the workspace,
-configured under `melos:` in the root `pubspec.yaml`) publishes the seven
+configured under `melos:` in the root `pubspec.yaml`) publishes three
 packages in dependency order: `flutter_lua_bridge_codegen_annotation`,
-`flutter_lua_bridge`, then `flutter_lua_bridge_codegen` and
-`flutter_lua_bridge_ui`, then `flutter_lua_bridge_ui_material`,
-`flutter_lua_bridge_ui_cupertino` and `flutter_lua_bridge_remote`. The examples are
-`publish_to: none` and skipped.
+`flutter_lua_bridge`, then `flutter_lua_bridge_codegen`. The UI and remote
+packages (`flutter_lua_bridge_ui`, `flutter_lua_bridge_ui_material`,
+`flutter_lua_bridge_ui_cupertino`, `flutter_lua_bridge_remote`) are not on
+pub.dev: they, the example and the benchmarks are `publish_to: none` and
+skipped.
 
 ```sh
 dart run melos run publish:check            # dry run of every package
