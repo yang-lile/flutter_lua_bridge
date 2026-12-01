@@ -19,8 +19,9 @@ dev_dependencies:
   melos: ^8.10.1
   yaml: ^3.1.3
 
-# Melos reads the packages from `workspace:` above. Only the seven packages
-# under packages/ are published; the examples have `publish_to: none`.
+# Melos reads the packages from `workspace:` above. flutter_lua_bridge, its
+# generator and the annotations are published; the UI and remote packages,
+# the example and the benchmarks have `publish_to: none`.
 #
 #   dart run melos publish                      # dry run of every package
 #   dart run melos publish --no-dry-run         # publish in dependency order
