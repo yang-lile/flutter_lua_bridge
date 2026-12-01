@@ -316,5 +316,106 @@
   "benchmarkRunning": "Running…",
   "perBattle": "battle",
   "chapter5Running": "Running…",
-  "chapter5Spinner": "Time between frames of the UI: a tall red bar is a freeze"
+  "chapter5Spinner": "Time between frames of the UI: a tall red bar is a freeze",
+  "galleryQuote1": "Lua describes the screen, Flutter draws it.",
+  "galleryQuote2": "Only the components that read changed data render again.",
+  "galleryQuote3": "Every route is a Lua instance of its own.",
+  "remoteTitle": "Remote bundles",
+  "remoteVersion1": "1.0.0: a counter",
+  "remoteVersion2": "2.0.0: adds a route and an asynchronous call",
+  "remoteVersion3": "3.0.0: broken, fails on its first frame",
+  "remoteReload": "Reload",
+  "remotePublished": "Version the server publishes",
+  "remoteOffline": "Offline (the server answers 503)",
+  "remoteClearCache": "Clear the cache",
+  "remoteShowing": "Showing: {version}",
+  "@remoteShowing": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteVersionFrom": "{version} ({origin})",
+  "@remoteVersionFrom": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteGood": "Good versions: {versions}",
+  "@remoteGood": {
+    "placeholders": {
+      "versions": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteBad": "Bad versions: {versions}",
+  "@remoteBad": {
+    "placeholders": {
+      "versions": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteNone": "No usable version: {error}",
+  "@remoteNone": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteLog": "Log",
+  "remoteLoaded": "Loaded {version}",
+  "@remoteLoaded": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteSkipped": "{loaded}, skipped: {problems}",
+  "@remoteSkipped": {
+    "placeholders": {
+      "loaded": {
+        "type": "String"
+      },
+      "problems": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteError": "Error: {error}",
+  "@remoteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteFromServer": "from the server",
+  "remoteFromCache": "from the cache",
+  "remoteBuiltIn": "built in",
+  "canvasStatus": "frames: {frames}, draw(): {ms} ms",
+  "@canvasStatus": {
+    "placeholders": {
+      "frames": {
+        "type": "int"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "backendDartDescription": "Reference implementation in Dart, without Lua",
+  "backendO1Description": "Strict type checks + pcall, returns LuaCallResult",
+  "backendO2Description": "pcall only, returns LuaCallResult",
+  "backendO3Description": "Direct call, errors are thrown",
+  "listSeparator": ", "
 }

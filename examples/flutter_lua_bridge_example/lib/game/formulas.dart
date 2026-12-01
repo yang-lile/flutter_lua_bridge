@@ -3,27 +3,34 @@
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 
 import '../bridge/battle.dart';
+import '../l10n/app_localizations.dart';
 
 export '../bridge/battle.dart' show BattleFormulas;
 
 /// 公式由谁计算
 enum FormulaBackend {
   /// 纯 Dart 参考实现，不经过 Lua；用作基准。
-  dart('Dart', '纯 Dart 参考实现，不经过 Lua'),
+  dart('Dart'),
 
   /// Lua 校验每个参数和返回值，pcall 捕获错误，返回 LuaCallResult。
-  o1('O1', '严格类型检查 + pcall，返回 LuaCallResult'),
+  o1('O1'),
 
   /// pcall 捕获错误，没有 Lua 侧类型检查，返回 LuaCallResult。
-  o2('O2', '仅 pcall，返回 LuaCallResult'),
+  o2('O2'),
 
   /// 直接调用，返回值本身，错误以异常抛出。
-  o3('O3', '直接调用，错误抛出异常');
+  o3('O3');
 
-  const FormulaBackend(this.label, this.description);
+  const FormulaBackend(this.label);
 
   final String label;
-  final String description;
+
+  String description(AppLocalizations l10n) => switch (this) {
+    dart => l10n.backendDartDescription,
+    o1 => l10n.backendO1Description,
+    o2 => l10n.backendO2Description,
+    o3 => l10n.backendO3Description,
+  };
 }
 
 /// O1/O2 的 [LuaFailure]，或 O3 抛出的异常，统一成游戏里的异常。

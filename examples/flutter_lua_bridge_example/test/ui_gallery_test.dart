@@ -171,6 +171,58 @@ void main() {
     expect(find.text('本地点击 1 次'), findsNothing);
   });
 
+  testWidgets('in English, Lua screens and remote bundles show English', (
+    tester,
+  ) async {
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    await start(tester);
+    await tester.tap(find.byTooltip('切换语言'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+
+    // The text of a Lua screen is in its script: T(zh, en).
+    await open(tester, 'Screens written in Lua');
+    expect(find.text('Core widgets'), findsOneWidget);
+    expect(find.text('Opened 0 times. No page opened yet'), findsOneWidget);
+    await tapAndWait(tester, 'Routes');
+    expect(find.text('Routes: level 1'), findsOneWidget);
+    expect(find.textContaining(RegExp('[\u4e00-\u9fff]')), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // The page is Dart with gen-l10n, the bundle is Lua from the server.
+    await tester.scrollUntilVisible(
+      find.text('Lua delivered over the network'),
+      200,
+    );
+    await tapAndWait(tester, 'Lua delivered over the network');
+    for (
+      var i = 0;
+      i < 300 && find.text('From the server: v1').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('From the server: v1'), findsOneWidget);
+    expect(find.text('Showing: 1.0.0 (from the server)'), findsOneWidget);
+    expect(find.textContaining(RegExp('[\u4e00-\u9fff]')), findsNothing);
+
+    // Close the page and let the loader finish writing its cache before the
+    // directory is deleted.
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+  });
+
   testWidgets('remote bundles: download, bad version, offline, built-in', (
     tester,
   ) async {

@@ -1021,6 +1021,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time between frames of the UI: a tall red bar is a freeze'**
   String get chapter5Spinner;
+
+  /// No description provided for @galleryQuote1.
+  ///
+  /// In en, this message translates to:
+  /// **'Lua describes the screen, Flutter draws it.'**
+  String get galleryQuote1;
+
+  /// No description provided for @galleryQuote2.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the components that read changed data render again.'**
+  String get galleryQuote2;
+
+  /// No description provided for @galleryQuote3.
+  ///
+  /// In en, this message translates to:
+  /// **'Every route is a Lua instance of its own.'**
+  String get galleryQuote3;
+
+  /// No description provided for @remoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote bundles'**
+  String get remoteTitle;
+
+  /// No description provided for @remoteVersion1.
+  ///
+  /// In en, this message translates to:
+  /// **'1.0.0: a counter'**
+  String get remoteVersion1;
+
+  /// No description provided for @remoteVersion2.
+  ///
+  /// In en, this message translates to:
+  /// **'2.0.0: adds a route and an asynchronous call'**
+  String get remoteVersion2;
+
+  /// No description provided for @remoteVersion3.
+  ///
+  /// In en, this message translates to:
+  /// **'3.0.0: broken, fails on its first frame'**
+  String get remoteVersion3;
+
+  /// No description provided for @remoteReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get remoteReload;
+
+  /// No description provided for @remotePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Version the server publishes'**
+  String get remotePublished;
+
+  /// No description provided for @remoteOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline (the server answers 503)'**
+  String get remoteOffline;
+
+  /// No description provided for @remoteClearCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the cache'**
+  String get remoteClearCache;
+
+  /// No description provided for @remoteShowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing: {version}'**
+  String remoteShowing(String version);
+
+  /// No description provided for @remoteVersionFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} ({origin})'**
+  String remoteVersionFrom(String version, String origin);
+
+  /// No description provided for @remoteGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good versions: {versions}'**
+  String remoteGood(String versions);
+
+  /// No description provided for @remoteBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad versions: {versions}'**
+  String remoteBad(String versions);
+
+  /// No description provided for @remoteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No usable version: {error}'**
+  String remoteNone(String error);
+
+  /// No description provided for @remoteLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get remoteLog;
+
+  /// No description provided for @remoteLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {version}'**
+  String remoteLoaded(String version);
+
+  /// No description provided for @remoteSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{loaded}, skipped: {problems}'**
+  String remoteSkipped(String loaded, String problems);
+
+  /// No description provided for @remoteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String remoteError(String error);
+
+  /// No description provided for @remoteFromServer.
+  ///
+  /// In en, this message translates to:
+  /// **'from the server'**
+  String get remoteFromServer;
+
+  /// No description provided for @remoteFromCache.
+  ///
+  /// In en, this message translates to:
+  /// **'from the cache'**
+  String get remoteFromCache;
+
+  /// No description provided for @remoteBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'built in'**
+  String get remoteBuiltIn;
+
+  /// No description provided for @canvasStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'frames: {frames}, draw(): {ms} ms'**
+  String canvasStatus(int frames, String ms);
+
+  /// No description provided for @backendDartDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference implementation in Dart, without Lua'**
+  String get backendDartDescription;
+
+  /// No description provided for @backendO1Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict type checks + pcall, returns LuaCallResult'**
+  String get backendO1Description;
+
+  /// No description provided for @backendO2Description.
+  ///
+  /// In en, this message translates to:
+  /// **'pcall only, returns LuaCallResult'**
+  String get backendO2Description;
+
+  /// No description provided for @backendO3Description.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct call, errors are thrown'**
+  String get backendO3Description;
+
+  /// No description provided for @listSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get listSeparator;
 }
 
 class _AppLocalizationsDelegate

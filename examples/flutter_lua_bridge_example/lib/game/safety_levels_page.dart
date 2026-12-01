@@ -149,7 +149,11 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
               children: [
                 Chip(label: Text(backend.label)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(backend.description)),
+                Expanded(
+                  child: Text(
+                    backend.description(AppLocalizations.of(context)!),
+                  ),
+                ),
               ],
             ),
             if (outcomes == null)

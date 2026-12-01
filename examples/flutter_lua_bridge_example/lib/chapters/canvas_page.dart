@@ -27,6 +27,9 @@ class _CanvasPageState extends State<CanvasPage> {
   List<Object?> _ops = const [];
   int _luaMicroseconds = 0;
   int _frames = 0;
+
+  /// The language of the text Lua draws.
+  String _language = 'zh';
   String? _error;
 
   /// Counts the loops started, so that a loop paused and resumed while its
@@ -63,7 +66,12 @@ class _CanvasPageState extends State<CanvasPage> {
       final List<Object?> ops;
       try {
         ops =
-            (await worker.call('draw', [t, _size.width, _size.height])).single
+            (await worker.call('draw', [
+                  t,
+                  _size.width,
+                  _size.height,
+                  _language,
+                ])).single
                 as List<Object?>;
       } on StateError {
         return; // The page closed the worker.
@@ -94,6 +102,7 @@ class _CanvasPageState extends State<CanvasPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    _language = l10n.localeName;
     return ChapterPage(
       title: l10n.chapter8Title,
       intro: l10n.chapter8Intro,
@@ -116,8 +125,10 @@ class _CanvasPageState extends State<CanvasPage> {
           children: [
             Expanded(
               child: ResultText(
-                'frames: $_frames, draw(): '
-                '${(_luaMicroseconds / 1000).toStringAsFixed(1)} ms',
+                l10n.canvasStatus(
+                  _frames,
+                  (_luaMicroseconds / 1000).toStringAsFixed(1),
+                ),
               ),
             ),
             IconButton(

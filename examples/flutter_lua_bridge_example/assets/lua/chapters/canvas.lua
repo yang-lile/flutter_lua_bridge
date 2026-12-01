@@ -16,8 +16,9 @@ local function hand(ops, cx, cy, angle, length, width, color)
   }
 end
 
--- t: seconds since the start; width, height: the size of the canvas.
-function draw(t, width, height)
+-- t: seconds since the start; width, height: the size of the canvas;
+-- language: "zh" or "en", for the text.
+function draw(t, width, height, language)
   local ops = {}
   local cx, cy = width / 2, height / 2
   local radius = math.min(width, height) / 2 - 16
@@ -44,7 +45,8 @@ function draw(t, width, height)
 
   ops[#ops + 1] = {
     op = "text", x = 12, y = 12, size = 14, color = 0xFFB0BEC5,
-    text = string.format("t = %.1f s, %d 个图形", t, #ops + 1),
+    text = string.format(
+      language == "en" and "t = %.1f s, %d shapes" or "t = %.1f s, %d 个图形", t, #ops + 1),
   }
   return ops
 end

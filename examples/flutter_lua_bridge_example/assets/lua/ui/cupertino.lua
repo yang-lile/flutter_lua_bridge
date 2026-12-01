@@ -1,11 +1,15 @@
 -- Cupertino widgets. The navigation bar shows the back button because the
 -- route can pop; the filled button pops with a result instead.
-local segments = {
-  { value = "day", child = Text { "日" } },
-  { value = "week", child = Text { "周" } },
-  { value = "month", child = Text { "月" } },
-}
-local labels = { day = "按日", week = "按周", month = "按月" }
+local function segments()
+  return {
+    { value = "day", child = Text { T("日", "Day") } },
+    { value = "week", child = Text { T("周", "Week") } },
+    { value = "month", child = Text { T("月", "Month") } },
+  }
+end
+local function labels()
+  return { day = T("按日", "Daily"), week = T("按周", "Weekly"), month = T("按月", "Monthly") }
+end
 
 return App {
   store = { bluetooth = false, brightness = 0.6, period = "week", name = "" },
@@ -17,23 +21,23 @@ return App {
       },
       child = SafeArea { child = ListView { children = {
         CupertinoListSection.insetGrouped {
-          header = Text { "设置" },
+          header = Text { T("设置", "Settings") },
           children = {
             CupertinoListTile {
-              title = Text { "蓝牙" },
-              additionalInfo = Text { store.bluetooth and "开" or "关" },
+              title = Text { T("蓝牙", "Bluetooth") },
+              additionalInfo = Text { store.bluetooth and T("开", "On") or T("关", "Off") },
               trailing = CupertinoSwitch {
                 value = store.bluetooth,
                 onChanged = function(v) store.bluetooth = v end,
               },
             },
             CupertinoListTile {
-              title = Text { "亮度" },
+              title = Text { T("亮度", "Brightness") },
               additionalInfo = Text { math.floor(store.brightness * 100 + 0.5) .. "%" },
             },
             CupertinoListTile {
-              title = Text { "统计周期" },
-              additionalInfo = Text { labels[store.period] },
+              title = Text { T("统计周期", "Period") },
+              additionalInfo = Text { labels()[store.period] },
             },
           },
         },
@@ -45,23 +49,23 @@ return App {
               onChanged = function(v) store.brightness = v end,
             },
             CupertinoSegmentedControl {
-              children = segments,
+              children = segments(),
               groupValue = store.period,
               onValueChanged = function(v) store.period = v end,
             },
             CupertinoTextField {
-              placeholder = "你的名字",
+              placeholder = T("你的名字", "Your name"),
               text = store.name,
               onChanged = function(v) store.name = v end,
             },
-            Text { store.name == "" and "还没有输入名字" or ("你好，" .. store.name) },
+            Text { store.name == "" and T("还没有输入名字", "No name yet") or T("你好，%s", "Hello, %s"):format(store.name) },
             Row { mainAxisAlignment = MainAxisAlignment.center, spacing = 12, children = {
               CupertinoActivityIndicator {},
               CupertinoButton.filled {
                 onPressed = function()
                   Navigator.pop(store.name == "" and "cupertino" or store.name)
                 end,
-                child = Text { "返回并带回名字" },
+                child = Text { T("返回并带回名字", "Go back with the name") },
               },
             } },
           } },

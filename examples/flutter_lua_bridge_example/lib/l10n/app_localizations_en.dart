@@ -532,4 +532,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chapter5Spinner =>
       'Time between frames of the UI: a tall red bar is a freeze';
+
+  @override
+  String get galleryQuote1 => 'Lua describes the screen, Flutter draws it.';
+
+  @override
+  String get galleryQuote2 =>
+      'Only the components that read changed data render again.';
+
+  @override
+  String get galleryQuote3 => 'Every route is a Lua instance of its own.';
+
+  @override
+  String get remoteTitle => 'Remote bundles';
+
+  @override
+  String get remoteVersion1 => '1.0.0: a counter';
+
+  @override
+  String get remoteVersion2 => '2.0.0: adds a route and an asynchronous call';
+
+  @override
+  String get remoteVersion3 => '3.0.0: broken, fails on its first frame';
+
+  @override
+  String get remoteReload => 'Reload';
+
+  @override
+  String get remotePublished => 'Version the server publishes';
+
+  @override
+  String get remoteOffline => 'Offline (the server answers 503)';
+
+  @override
+  String get remoteClearCache => 'Clear the cache';
+
+  @override
+  String remoteShowing(String version) {
+    return 'Showing: $version';
+  }
+
+  @override
+  String remoteVersionFrom(String version, String origin) {
+    return '$version ($origin)';
+  }
+
+  @override
+  String remoteGood(String versions) {
+    return 'Good versions: $versions';
+  }
+
+  @override
+  String remoteBad(String versions) {
+    return 'Bad versions: $versions';
+  }
+
+  @override
+  String remoteNone(String error) {
+    return 'No usable version: $error';
+  }
+
+  @override
+  String get remoteLog => 'Log';
+
+  @override
+  String remoteLoaded(String version) {
+    return 'Loaded $version';
+  }
+
+  @override
+  String remoteSkipped(String loaded, String problems) {
+    return '$loaded, skipped: $problems';
+  }
+
+  @override
+  String remoteError(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String get remoteFromServer => 'from the server';
+
+  @override
+  String get remoteFromCache => 'from the cache';
+
+  @override
+  String get remoteBuiltIn => 'built in';
+
+  @override
+  String canvasStatus(int frames, String ms) {
+    return 'frames: $frames, draw(): $ms ms';
+  }
+
+  @override
+  String get backendDartDescription =>
+      'Reference implementation in Dart, without Lua';
+
+  @override
+  String get backendO1Description =>
+      'Strict type checks + pcall, returns LuaCallResult';
+
+  @override
+  String get backendO2Description => 'pcall only, returns LuaCallResult';
+
+  @override
+  String get backendO3Description => 'Direct call, errors are thrown';
+
+  @override
+  String get listSeparator => ', ';
 }

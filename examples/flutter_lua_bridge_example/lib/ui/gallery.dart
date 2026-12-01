@@ -8,6 +8,7 @@ import 'package:flutter_lua_bridge_ui_cupertino/flutter_lua_bridge_ui_cupertino.
 import 'package:flutter_lua_bridge_ui_material/flutter_lua_bridge_ui_material.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import 'remote_page.dart';
 
 /// The Lua screens of chapter 6, by route name. Every route runs its script
@@ -52,15 +53,26 @@ const galleryIcons = {
 /// * `Gallery.fetchQuote(n)` answers after a delay, like a network call:
 ///   the calling handler waits for it;
 /// * `Gallery.showSnackBar(text)` shows a Material snack bar.
+///
+/// It also gives Lua `T(zh, en)`, which returns the text for the language
+/// of the app. Text of a Lua screen is in its script, also when the script
+/// comes from a server, so the app tells Lua the language that Flutter's
+/// `Localizations` has: see [luaLanguage] and [setLuaLanguage].
 LuaWidgetLibrary galleryLibrary() => LuaWidgetLibrary(
   name: 'gallery',
   widgets: const {},
   functions: {
     'Gallery.instances': (context, args) => [...LuaPage.alive],
     'Gallery.fetchQuote': (context, args) async {
+      final l10n = AppLocalizations.of(context)!;
       await Future<void>.delayed(const Duration(milliseconds: 600));
       final n = (args.firstOrNull as num?)?.toInt() ?? 0;
-      return _quotes[n % _quotes.length];
+      final quotes = [
+        l10n.galleryQuote1,
+        l10n.galleryQuote2,
+        l10n.galleryQuote3,
+      ];
+      return quotes[n % quotes.length];
     },
     'Gallery.showSnackBar': (context, args) {
       ScaffoldMessenger.maybeOf(context)
@@ -70,19 +82,28 @@ LuaWidgetLibrary galleryLibrary() => LuaWidgetLibrary(
   },
   luaModules: const {
     'gallery': '''
-return require("flb.ui").functions("gallery", {
+local globals = require("flb.ui").functions("gallery", {
   "Gallery.instances", "Gallery.fetchQuote", "Gallery.showSnackBar",
 })
+-- LANGUAGE is set by the app before the script runs.
+function globals.T(zh, en)
+  if LANGUAGE == "en" then return en end
+  return zh
+end
+return globals
 ''',
   },
   luaGlobals: 'gallery',
 );
 
-const _quotes = [
-  'Lua 负责描述界面，Flutter 负责画出来。',
-  '只有读到变化数据的组件才会重新渲染。',
-  '每个路由都是一个独立的 Lua 实例。',
-];
+/// The language Lua screens show: the language of the app when the Lua
+/// text has it, Chinese otherwise.
+String luaLanguage(BuildContext context) =>
+    Localizations.localeOf(context).languageCode == 'en' ? 'en' : 'zh';
+
+/// Tells the scripts of [runtime] the language `T(zh, en)` chooses.
+void setLuaLanguage(LuaRuntime runtime, String language) =>
+    runtime['LANGUAGE'] = language;
 
 /// The widget libraries of every Lua screen. One list for every page:
 /// LuaView renders everything again when it gets a different list.
@@ -178,19 +199,29 @@ class _LuaPageState extends State<LuaPage> {
   );
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: source,
-    builder: (context, snapshot) => switch (snapshot) {
-      AsyncSnapshot(hasError: true, :final error?) => _error(error),
-      AsyncSnapshot(:final data?) => LuaView(
-        runtime: runtime,
-        name: '@${widget.asset}',
-        source: data,
-        libraries: widget.libraries,
-        props: {'route': widget.route, 'arguments': widget.arguments},
-        fallback: (context, error) => _error(error),
-      ),
-      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
-    },
-  );
+  Widget build(BuildContext context) {
+    final language = luaLanguage(context);
+    setLuaLanguage(runtime, language);
+    return FutureBuilder(
+      future: source,
+      builder: (context, snapshot) => switch (snapshot) {
+        AsyncSnapshot(hasError: true, :final error?) => _error(error),
+        AsyncSnapshot(:final data?) => LuaView(
+          runtime: runtime,
+          name: '@${widget.asset}',
+          source: data,
+          libraries: widget.libraries,
+          // The language is a prop so that the view renders again when it
+          // changes.
+          props: {
+            'route': widget.route,
+            'arguments': widget.arguments,
+            'language': language,
+          },
+          fallback: (context, error) => _error(error),
+        ),
+        _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      },
+    );
+  }
 }

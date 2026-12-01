@@ -16,18 +16,18 @@ return App {
           children = {
             FilledButton {
               onPressed = function() store.taps = store.taps + 1 end,
-              child = Text { "点我" },
+              child = Text { T("点我", "Tap me") },
             },
             OutlinedButton {
-              onPressed = function() Navigator.pushNamed("/routes", { arguments = { depth = 1, from = "远程 v2" } }) end,
-              child = Text { "打开路由案例" },
+              onPressed = function() Navigator.pushNamed("/routes", { arguments = { depth = 1, from = T("远程 v2", "remote v2") } }) end,
+              child = Text { T("打开路由案例", "Open the routes screen") },
             },
             TextButton {
               onPressed = function()
-                store.quote = "加载中…"
+                store.quote = T("加载中…", "Loading…")
                 store.quote = Gallery.fetchQuote(store.taps)
               end,
-              child = Text { "异步取一句话" },
+              child = Text { T("异步取一句话", "Fetch a line") },
             },
           },
         },

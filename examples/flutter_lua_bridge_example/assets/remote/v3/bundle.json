@@ -5,12 +5,13 @@
   "modules": {
     "app": {
       "path": "app.lua",
-      "sha256": "f940d148401575042a0c1febcd94594a944506c8c900d35c23873db6518d2f9c"
+      "sha256": "5e0fbd8589481a3068e84f5063840550f1cb03334d745bbd923f0316477695d4"
     }
   },
   "requires": {
     "libraries": [
-      "core"
+      "core",
+      "gallery"
     ],
     "api": 1
   }

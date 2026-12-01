@@ -518,4 +518,109 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chapter5Spinner => '界面每一帧的间隔：又高又红的一条就是卡顿';
+
+  @override
+  String get galleryQuote1 => 'Lua 负责描述界面，Flutter 负责画出来。';
+
+  @override
+  String get galleryQuote2 => '只有读到变化数据的组件才会重新渲染。';
+
+  @override
+  String get galleryQuote3 => '每个路由都是一个独立的 Lua 实例。';
+
+  @override
+  String get remoteTitle => '远程下发';
+
+  @override
+  String get remoteVersion1 => '1.0.0：计数器';
+
+  @override
+  String get remoteVersion2 => '2.0.0：加了跳转和异步调用';
+
+  @override
+  String get remoteVersion3 => '3.0.0：首帧报错的坏版本';
+
+  @override
+  String get remoteReload => '重新加载';
+
+  @override
+  String get remotePublished => '服务器发布的版本';
+
+  @override
+  String get remoteOffline => '断网（服务器返回 503）';
+
+  @override
+  String get remoteClearCache => '清空缓存';
+
+  @override
+  String remoteShowing(String version) {
+    return '正在显示：$version';
+  }
+
+  @override
+  String remoteVersionFrom(String version, String origin) {
+    return '$version（$origin）';
+  }
+
+  @override
+  String remoteGood(String versions) {
+    return '可用版本：$versions';
+  }
+
+  @override
+  String remoteBad(String versions) {
+    return '坏版本：$versions';
+  }
+
+  @override
+  String remoteNone(String error) {
+    return '没有可用版本：$error';
+  }
+
+  @override
+  String get remoteLog => '日志';
+
+  @override
+  String remoteLoaded(String version) {
+    return '载入 $version';
+  }
+
+  @override
+  String remoteSkipped(String loaded, String problems) {
+    return '$loaded，跳过：$problems';
+  }
+
+  @override
+  String remoteError(String error) {
+    return '错误：$error';
+  }
+
+  @override
+  String get remoteFromServer => '来自服务器';
+
+  @override
+  String get remoteFromCache => '来自缓存';
+
+  @override
+  String get remoteBuiltIn => '内置版本';
+
+  @override
+  String canvasStatus(int frames, String ms) {
+    return '帧数：$frames，draw()：$ms 毫秒';
+  }
+
+  @override
+  String get backendDartDescription => '纯 Dart 参考实现，不经过 Lua';
+
+  @override
+  String get backendO1Description => '严格类型检查 + pcall，返回 LuaCallResult';
+
+  @override
+  String get backendO2Description => '仅 pcall，返回 LuaCallResult';
+
+  @override
+  String get backendO3Description => '直接调用，错误抛出异常';
+
+  @override
+  String get listSeparator => '、';
 }

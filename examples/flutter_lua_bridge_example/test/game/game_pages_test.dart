@@ -48,7 +48,7 @@ void main() {
     }
     await tester.tap(find.text('O3'));
     await tester.pump();
-    expect(find.text(FormulaBackend.o3.description), findsOneWidget);
+    expect(find.text('直接调用，错误抛出异常'), findsOneWidget);
 
     await tester.tap(find.text('播放战斗动画'));
     await tester.pump();

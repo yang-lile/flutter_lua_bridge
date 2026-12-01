@@ -174,7 +174,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(page(const CanvasPage()));
-    await until(tester, find.textContaining('frames: 3'));
+    await until(tester, find.textContaining('帧数：3'));
     final painter =
         tester
                 .widget<CustomPaint>(
@@ -197,7 +197,7 @@ void main() {
         .widget<SelectableText>(
           find.byWidgetPredicate(
             (widget) =>
-                widget is SelectableText && widget.data!.startsWith('frames: '),
+                widget is SelectableText && widget.data!.startsWith('帧数：'),
           ),
         )
         .data;

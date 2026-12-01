@@ -19,7 +19,8 @@ local Item = ui.component(function(props)
         child = Row { spacing = 12, children = {
           Text { "#" .. i, style = TextStyle { fontWeight = FontWeight.w600 } },
           Expanded { child = Text {
-            local_state.taps == 0 and "点一下（本地状态）" or ("本地点击 " .. local_state.taps .. " 次"),
+            local_state.taps == 0 and T("点一下（本地状态）", "Tap me (local state)")
+              or T("本地点击 %d 次", "Tapped %d times locally"):format(local_state.taps),
           } },
           IconButton {
             icon = Icon { favorite and Icons.favorite or Icons.favorite_border, color = Colors.pink },
@@ -41,7 +42,7 @@ return App {
   store = { favorites = {} },
   view = function(store)
     return Scaffold {
-      appBar = AppBar { title = Text { "Core 组件" } },
+      appBar = AppBar { title = Text { T("Core 组件", "Core widgets") } },
       body = Column { children = {
         Padding {
           padding = EdgeInsets.all(12),
@@ -54,7 +55,7 @@ return App {
                 gradient = LinearGradient { colors = { Color(0xFF3F51B5), Color(0xFF00BCD4) } },
                 boxShadow = { BoxShadow { blurRadius = 6, offset = Offset(0, 3), color = Color(0x40000000) } },
               },
-              child = Text { "渐变 + 阴影", style = TextStyle { color = Colors.white } },
+              child = Text { T("渐变 + 阴影", "Gradient + shadow"), style = TextStyle { color = Colors.white } },
             },
             Stack { children = {
               Container { width = 72, height = 72, color = Colors.amber[200] },
@@ -65,8 +66,8 @@ return App {
               child = Container { width = 72, height = 72, color = Colors.teal },
             } },
             Expanded { child = Wrap { spacing = 6, runSpacing = 6, children = {
-              Text { "Wrap" }, Text { "会" }, Text { "自动" }, Text { "换行" },
-              Text { "收藏 " .. count(store.favorites) .. " 项", style = TextStyle { color = Colors.pink } },
+              Text { "Wrap" }, Text { T("会", "breaks") }, Text { T("自动", "lines") }, Text { T("换行", "itself") },
+              Text { T("收藏 %d 项", "%d favorites"):format(count(store.favorites)), style = TextStyle { color = Colors.pink } },
             } } },
           } },
         },

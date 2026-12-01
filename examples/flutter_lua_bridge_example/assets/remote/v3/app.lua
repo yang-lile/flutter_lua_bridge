@@ -2,6 +2,6 @@
 -- it bad and falls back to the last good version.
 return App {
   view = function()
-    error("v3 的 view 有 bug")
+    error(T("v3 的 view 有 bug", "the view of v3 has a bug"))
   end,
 }

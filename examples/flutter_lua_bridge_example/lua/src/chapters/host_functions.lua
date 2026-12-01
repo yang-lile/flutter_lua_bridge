@@ -6,13 +6,16 @@
 --
 -- Dart runs this chunk with callAsync, which lets Lua wait.
 
-local id = ...
+-- The chunk gets the user id and the language of the app ("zh" or "en").
+local id, language = ...
+local zh = language ~= "en"
 local user = fetch_user(id)
 local lines = {
-  user.name .. "（" .. user.level .. " 级会员）",
-  "余额：" .. format_price(user.balance),
+  zh and (user.name .. "（" .. user.level .. " 级会员）")
+    or (user.name .. " (member level " .. user.level .. ")"),
+  (zh and "余额：" or "Balance: ") .. format_price(user.balance),
 }
 if user.level >= 3 then
-  lines[#lines + 1] = "可用优惠：" .. format_price(user.balance // 10)
+  lines[#lines + 1] = (zh and "可用优惠：" or "Discount: ") .. format_price(user.balance // 10)
 end
 return table.concat(lines, "\n")

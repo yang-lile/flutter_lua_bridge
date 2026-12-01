@@ -14,6 +14,13 @@ flutter run
 Every chapter page shows the Lua source it runs. The app is in Chinese and
 English (the globe button).
 
+Text in Dart goes through Flutter's `gen-l10n` (`lib/l10n/*.arb`). The text
+of a Lua screen is in its script, also when the script comes from a server,
+so the app tells Lua the language that `Localizations` has, and the scripts
+of chapters 6 and 7 write `T("中文", "English")` (see
+[`lib/ui/gallery.dart`](lib/ui/gallery.dart)). The cards of the game are
+data in `lua/src/cards.tl` and are in Chinese only.
+
 | # | Chapter | What you learn | Read |
 | --- | --- | --- | --- |
 | 1 | Run Lua and read the results | `LuaRuntime.create`, `run`, reading globals with `lua['name']`, `LuaTable.toDart()`, calling a `LuaFunction`, `close` | [`lib/chapters/run_lua_page.dart`](lib/chapters/run_lua_page.dart), [`lua/src/chapters/config.lua`](lua/src/chapters/config.lua) |

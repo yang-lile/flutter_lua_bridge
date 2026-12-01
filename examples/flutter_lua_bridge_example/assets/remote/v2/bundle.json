@@ -5,11 +5,11 @@
   "modules": {
     "app": {
       "path": "app.lua",
-      "sha256": "b1e151c6c2cd2e20dd5edf38978afe49c0960fbccf580e277b29680529b15393"
+      "sha256": "cb901a8d9b231f27ed0648184cdff139dbe7f64477eb3fa202c8aab2145e4b1e"
     },
     "greeting": {
       "path": "greeting.lua",
-      "sha256": "72cc6df8cbe9a7fcf68f1ff20d55014349544843ab8400ae3b5d3e774592b1ff"
+      "sha256": "0370766da34ffee135ddfd1f2b6d82a16711e8a396ddd196836bae0d94938d67"
     }
   },
   "requires": {

@@ -46,23 +46,23 @@ return App {
         actions = {
           IconButton {
             icon = Icon { Icons.refresh },
-            tooltip = "重置",
+            tooltip = T("重置", "Reset"),
             onPressed = function()
               store.presses = 0
-              Gallery.showSnackBar("计数已重置")
+              Gallery.showSnackBar(T("计数已重置", "The count is reset"))
             end,
           },
         },
       },
       floatingActionButton = FloatingActionButton.extended {
         icon = Icon { Icons.check },
-        label = Text { "完成" },
-        onPressed = function() Navigator.pop("按了 " .. store.presses .. " 次") end,
+        label = Text { T("完成", "Done") },
+        onPressed = function() Navigator.pop(T("按了 %d 次", "pressed %d times"):format(store.presses)) end,
       },
       body = ListView {
         padding = EdgeInsets.all(12),
         children = {
-          section("按钮：按了 " .. store.presses .. " 次", {
+          section(T("按钮：按了 %d 次", "Buttons: pressed %d times"):format(store.presses), {
             ElevatedButton { onPressed = press, child = Text { "Elevated" } },
             FilledButton { onPressed = press, child = Text { "Filled" } },
             FilledButton.tonal { onPressed = press, child = Text { "Tonal" } },
@@ -70,15 +70,15 @@ return App {
             TextButton { onPressed = press, child = Text { "Text" } },
             IconButton.filled { icon = Icon { Icons.add }, onPressed = press },
           }),
-          section("开关与滑块", {
+          section(T("开关与滑块", "Switches and a slider"), {
             SizedBox { width = 360, child = Column { children = {
               ListTile {
                 title = Text { "Wi-Fi" },
-                subtitle = Text { store.wifi and "已打开" or "已关闭" },
+                subtitle = Text { store.wifi and T("已打开", "On") or T("已关闭", "Off") },
                 trailing = Switch { value = store.wifi, onChanged = function(v) store.wifi = v end },
               },
               ListTile {
-                title = Text { "同意条款" },
+                title = Text { T("同意条款", "Accept the terms") },
                 leading = Checkbox { value = store.agree, onChanged = function(v) store.agree = v end },
               },
               Slider {
@@ -89,11 +89,11 @@ return App {
               LinearProgressIndicator { value = store.volume },
             } } },
           }),
-          section("输入框：回车加一个标签", {
+          section(T("输入框：回车加一个标签", "Text field: Enter adds a tag"), {
             SizedBox { width = 360, child = TextField {
               text = store.draft,
               decoration = InputDecoration {
-                labelText = "标签", hintText = "输入后按回车",
+                labelText = T("标签", "Tag"), hintText = T("输入后按回车", "Type, then press Enter"),
                 border = OutlineInputBorder {},
               },
               onChanged = function(v) store.draft = v end,
@@ -104,10 +104,10 @@ return App {
             } },
             table.unpack(chips),
           }),
-          section("调用 Dart 的异步函数", {
+          section(T("调用 Dart 的异步函数", "An asynchronous Dart function"), {
             FilledButton.icon {
               icon = Icon { Icons.send },
-              label = Text { "取一句话" },
+              label = Text { T("取一句话", "Fetch a line") },
               onPressed = function()
                 store.loading = true
                 store.quote = Gallery.fetchQuote(store.presses)

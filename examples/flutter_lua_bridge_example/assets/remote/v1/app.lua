@@ -11,7 +11,7 @@ return App {
         Text { greeting.text("v1", store.taps), style = TextStyle { fontSize = 22 } },
         FilledButton {
           onPressed = function() store.taps = store.taps + 1 end,
-          child = Text { "点我" },
+          child = Text { T("点我", "Tap me") },
         },
       },
     } }

@@ -16,8 +16,8 @@ Future<Map<String, Object?>> fetchUser(int id) async {
 }
 
 /// Runs `lua/src/chapters/host_functions.lua` for user [id] and returns the
-/// text it builds.
-Future<String> describeUser(int id) async {
+/// text it builds, in [language] (`zh` or `en`).
+Future<String> describeUser(int id, {String language = 'zh'}) async {
   final source = await rootBundle.loadString(_asset);
   final lua = LuaRuntime.create();
   try {
@@ -32,7 +32,7 @@ Future<String> describeUser(int id) async {
     // callAsync, not call: Lua can wait for a Future only in code that Dart
     // runs asynchronously.
     final chunk = lua.load(source, name: '@$_asset');
-    final results = await chunk.callAsync([id]);
+    final results = await chunk.callAsync([id, language]);
     return results.single as String;
   } finally {
     lua.close();
@@ -52,13 +52,14 @@ class _DartFunctionsPageState extends State<DartFunctionsPage> {
   String? _error;
 
   Future<void> _run(int id) async {
+    final language = AppLocalizations.of(context)!.localeName;
     setState(() {
       _waiting = true;
       _result = null;
       _error = null;
     });
     try {
-      final text = await describeUser(id);
+      final text = await describeUser(id, language: language);
       if (mounted) setState(() => _result = text);
     } on LuaBridgeException catch (e) {
       if (mounted) setState(() => _error = e.message);

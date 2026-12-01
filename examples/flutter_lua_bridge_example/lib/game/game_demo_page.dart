@@ -615,7 +615,7 @@ class _GameDemoPageState extends State<GameDemoPage> {
                   ButtonSegment(
                     value: backend,
                     label: Text(backend.label),
-                    tooltip: backend.description,
+                    tooltip: backend.description(l10n),
                   ),
               ],
               selected: {_backend},
@@ -623,7 +623,7 @@ class _GameDemoPageState extends State<GameDemoPage> {
                   setState(() => _backend = selection.single),
             ),
             const SizedBox(height: 8),
-            Text(_backend.description),
+            Text(_backend.description(l10n)),
             const Divider(height: 24),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
