@@ -9,3 +9,52 @@ The repository root is not a package. Each package keeps its own changelog:
 - [`flutter_lua_bridge_ui_material`](packages/flutter_lua_bridge_ui_material/CHANGELOG.md)
 - [`flutter_lua_bridge_ui_cupertino`](packages/flutter_lua_bridge_ui_cupertino/CHANGELOG.md)
 - [`flutter_lua_bridge_remote`](packages/flutter_lua_bridge_remote/CHANGELOG.md)
+
+A release of a package has the git tag `<package>/<version>`, for example
+`flutter_lua_bridge/0.2.0`.
+
+## Since 0.2.0
+
+What changed after `flutter_lua_bridge/0.2.0`, across the repository. None
+of it is in a release of `flutter_lua_bridge` or `flutter_lua_bridge_codegen`
+yet; the changelog of each package has the details.
+
+### flutter_lua_bridge
+
+- `LuaWorker`: a runtime on a background isolate, with asynchronous `run`
+  and `call`, a per-call `timeout` and `interrupt()`.
+- A Dart function called from Lua may return a `Future`: Lua run with
+  `LuaFunction.callAsync` waits for it, also in a `LuaWorker`.
+- An interruption can no longer be swallowed by Lua code that catches it.
+
+### flutter_lua_bridge_codegen
+
+- Contract methods may return `Future<T>` or `Future<void>`.
+
+### New packages
+
+- `flutter_lua_bridge_ui` 0.1.0: Flutter widget trees written in Lua
+  (`LuaView`), with reactive stores, components, Dart functions for Lua and
+  `Navigator`.
+- `flutter_lua_bridge_ui_material` 0.1.0 and
+  `flutter_lua_bridge_ui_cupertino` 0.1.0: Material and Cupertino widgets
+  for Lua views.
+- `flutter_lua_bridge_remote` 0.1.0: Lua bundles delivered over the
+  network, with checksums, a versioned cache and fallbacks
+  (`RemoteLuaView`).
+
+### Repository
+
+- One example app in nine chapters replaces the three examples: run Lua,
+  Dart functions for Lua, typed contracts, safety levels, `LuaWorker`,
+  screens written in Lua, remote bundles, a canvas, and the card game.
+  Chapter 5 shows the same work with and without a background isolate.
+- The example is in Chinese and English throughout: Dart text with
+  `gen-l10n`, and the text of Lua screens and remote bundles in their
+  scripts, chosen by the language of the app.
+- `benchmarks/`: the cost of the bridge and of a Lua-driven UI, compared
+  with a baseline (`tool/benchmark.sh`).
+- The example's Android build uses Gradle 9.5, Android Gradle Plugin 9.3.1
+  and Kotlin 2.4.20, which Flutter 3.50 requires.
+- Release tags are `<package>/<version>` (`tool/tag_release.sh`); the
+  releases up to 0.2.0 keep their `release/<version>` tags as well.

@@ -98,7 +98,8 @@ packages in dependency order: `flutter_lua_bridge_codegen_annotation`,
 ```sh
 dart run melos run publish:check            # dry run of every package
 dart run melos run pana                     # the pub.dev score, locally; must be full
-dart run melos publish --no-dry-run -t      # publish what pub.dev lacks, tag each release
+dart run melos publish --no-dry-run         # publish what pub.dev lacks
+./tool/tag_release.sh <package>...          # tag the commit, one tag per published package
 ```
 
 `pana` (`tool/pana.sh`) runs the analysis behind the pub.dev score on each
@@ -109,8 +110,15 @@ lowest ones allowed. Packages released together resolve each other through
 versions to pub.dev's. Publish only when every package scores full points;
 the script prints the full report of a package that does not.
 
-`-t` creates one git tag per package (`<package>-v<version>`); push them
-with `git push origin --tags`. Before publishing, raise `version:` in the
+A release of a package has the tag `<package>/<version>`, for example
+`flutter_lua_bridge/0.2.0`, so that the state of every package at every
+version can be found: `git tag -l 'flutter_lua_bridge/*'` lists the releases
+of one package, and `git checkout flutter_lua_bridge_codegen/0.1.1` shows
+the repository as that version was published. `tool/tag_release.sh` creates
+the tags for the packages named, on the current commit, from the versions
+in their `pubspec.yaml`; push them with `git push origin <tag>...`. Do not
+use `melos publish -t`: its tags are `<package>-v<version>`. The releases
+up to 0.2.0 also have the older tags `release/<version>`. Before publishing, raise `version:` in the
 packages, their `^` constraints on each other, and the CHANGELOGs. The
 other scripts (`dart run melos run ci:light`, `ci`, `generate`) wrap the
 `tool/` scripts.

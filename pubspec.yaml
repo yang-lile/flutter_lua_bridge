@@ -23,7 +23,8 @@ dev_dependencies:
 # under packages/ are published; the examples have `publish_to: none`.
 #
 #   dart run melos publish                      # dry run of every package
-#   dart run melos publish --no-dry-run -t      # publish in dependency order, tag
+#   dart run melos publish --no-dry-run         # publish in dependency order
+#   ./tool/tag_release.sh <package>...          # tag: <package>/<version>
 melos:
   repository: https://github.com/yang-lile/flutter_lua_bridge
 
