@@ -15,7 +15,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge: ^0.3.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

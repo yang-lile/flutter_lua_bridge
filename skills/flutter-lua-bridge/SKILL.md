@@ -30,10 +30,10 @@ There is no `<name>_bridge.lua` file; that module lives inside `<name>.g.dart`.
 ```yaml
 # pubspec.yaml
 dependencies:
-  flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge: ^0.3.0
 dev_dependencies:
   build_runner: ^2.17.1
-  flutter_lua_bridge_codegen: ^0.2.0
+  flutter_lua_bridge_codegen: ^0.3.0
 flutter:
   assets:
     - assets/lua/

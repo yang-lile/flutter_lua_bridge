@@ -14,7 +14,7 @@ dependencies:
   crypto: ^3.0.6
   flutter:
     sdk: flutter
-  flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge: ^0.3.0
   flutter_lua_bridge_ui: ^0.1.0
 
 dev_dependencies:

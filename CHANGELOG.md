@@ -15,23 +15,26 @@ A release of a package has the git tag `<package>/<version>`, for example
 
 ## Since 0.2.0
 
-What changed after `flutter_lua_bridge/0.2.0`, across the repository. None
-of it is in a release of `flutter_lua_bridge` or `flutter_lua_bridge_codegen`
-yet; the changelog of each package has the details.
+What changed after `flutter_lua_bridge/0.2.0`, across the repository, and
+the versions it is released in. The changelog of each package has the
+details. `flutter_lua_bridge_codegen_annotation` is unchanged at 0.2.0.
 
-### flutter_lua_bridge
+### flutter_lua_bridge 0.3.0
 
 - `LuaWorker`: a runtime on a background isolate, with asynchronous `run`
   and `call`, a per-call `timeout` and `interrupt()`.
 - A Dart function called from Lua may return a `Future`: Lua run with
   `LuaFunction.callAsync` waits for it, also in a `LuaWorker`.
+- An idle or forgotten worker no longer keeps the program running.
 - An interruption can no longer be swallowed by Lua code that catches it.
 
-### flutter_lua_bridge_codegen
+### flutter_lua_bridge_codegen 0.3.0
 
 - Contract methods may return `Future<T>` or `Future<void>`.
 
 ### New packages
+
+They require `flutter_lua_bridge` 0.3.0.
 
 - `flutter_lua_bridge_ui` 0.1.0: Flutter widget trees written in Lua
   (`LuaView`), with reactive stores, components, Dart functions for Lua and

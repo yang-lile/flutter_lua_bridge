@@ -1,6 +1,6 @@
 name: flutter_lua_bridge
 description: "Typed Dart / Lua interoperability with annotation-based code generation."
-version: 0.2.0
+version: 0.3.0
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 

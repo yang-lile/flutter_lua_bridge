@@ -8,10 +8,10 @@ toolchain is installed and only Lua is shipped.
 
 ```yaml
 dependencies:
-  flutter_lua_bridge: ^0.2.0
+  flutter_lua_bridge: ^0.3.0
 dev_dependencies:
   build_runner: ^2.17.1
-  flutter_lua_bridge_codegen: ^0.2.0
+  flutter_lua_bridge_codegen: ^0.3.0
 ```
 
 ```sh

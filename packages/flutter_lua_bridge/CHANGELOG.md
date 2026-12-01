@@ -1,23 +1,36 @@
-## Unreleased
+## 0.3.0
 
+Lua can now run off the UI isolate and wait for asynchronous Dart code.
+
+- `LuaWorker`: a `LuaRuntime` on a background isolate. `LuaWorker.spawn`
+  starts it with a setup function that prepares the runtime; `run` and
+  `call` return Futures, execute one at a time in order, and move plain
+  data both ways (a table result arrives as a `List` or `Map`; handles stay
+  in the worker). A failure arrives as a `LuaBridgeException` with its
+  status and traceback.
+- A per-call `timeout` and `LuaWorker.interrupt()` stop runaway Lua from
+  the calling isolate, an endless loop included. The worker stays usable.
+- An idle worker does not keep the program running, and a worker that is
+  garbage collected without `close()` is closed. `close()` remains the way
+  to free a worker at a known time.
 - A Dart function called from Lua may return a `Future`. Lua run with the
   new `LuaFunction.callAsync` waits for it as for a plain call, without
   blocking the isolate; a failed future raises a Lua error at the call. Lua
   that Dart runs synchronously, a coroutine that Lua created and a function
   called by a C function such as `table.sort` cannot wait: the Dart function
   raises an error that says which.
-- `LuaRuntime.interrupt()` and `close()` also stop the calls that wait for a
-  `Future`, at once.
 - Lua in a `LuaWorker` can wait for the asynchronous Dart functions of its
   setup; `timeout`, `interrupt()` and `close()` stop a call that waits.
-- `LuaWorker`: a `LuaRuntime` on a background isolate with asynchronous
-  `run` and `call`, a per-call `timeout` and `interrupt()` that stop
-  runaway Lua from the calling isolate. An idle worker does not keep the
-  program running, and a worker that is garbage collected is closed.
-- An interruption can no longer be swallowed by Lua code that catches it
-  (`pcall`, `coroutine.resume`) and returns at once: the call fails with
-  `LuaStatus.interrupted`. An interruption while no Lua code runs no longer
+- `LuaRuntime.interrupt()` and `close()` also stop the calls that wait for a
+  `Future`, at once.
+- Fixed: an interruption can no longer be swallowed by Lua code that
+  catches it (`pcall`, `coroutine.resume`) and returns at once: the call
+  fails with `LuaStatus.interrupted`.
+- Fixed: an interruption that arrives while no Lua code runs no longer
   stops a later call.
+- The native shim has ABI 2 (it adds `flb_yield`). The library is built by
+  the package's hook as before, so an app only needs to rebuild.
+- The synchronous API is unchanged.
 
 ## 0.2.0
 

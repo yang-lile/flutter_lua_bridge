@@ -1,10 +1,14 @@
-## Unreleased
+## 0.3.0
 
 - Contract methods may return `Future<T>` or `Future<void>`. An asynchronous
   `@DartApi` method is plain `async` Dart that Lua calls as an ordinary
   function; an asynchronous `@LuaApi` method returns
   `Future<LuaCallResult<T>>` (O1/O2) or `Future<T>` (O3) and may wait for
   them. Teal sees plain functions.
+- `Future` parameters, nullable or nested futures, `FutureOr` and `Stream`
+  are rejected with an error that names the method.
+- Requires `flutter_lua_bridge` 0.3.0, which has `LuaFunction.callAsync`.
+  Synchronous contracts generate the same code as before.
 
 ## 0.2.0
 
