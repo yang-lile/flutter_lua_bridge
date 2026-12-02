@@ -89,6 +89,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chapter5Forever => 'Endless loop, 500 ms timeout';
 
   @override
+  String get chapter5Typed => 'A typed contract in a worker: typed_worker.dart';
+
+  @override
   String chapter5Stall(int ms) {
     return 'the UI stopped for $ms ms';
   }

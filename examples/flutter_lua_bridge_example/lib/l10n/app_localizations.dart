@@ -236,6 +236,12 @@ abstract class AppLocalizations {
   /// **'Endless loop, 500 ms timeout'**
   String get chapter5Forever;
 
+  /// No description provided for @chapter5Typed.
+  ///
+  /// In en, this message translates to:
+  /// **'A typed contract in a worker: typed_worker.dart'**
+  String get chapter5Typed;
+
   /// No description provided for @chapter5Stall.
   ///
   /// In en, this message translates to:

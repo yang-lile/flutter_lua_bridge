@@ -1,5 +1,6 @@
 // The home page and the chapters that are Dart pages. Chapters 6 and 7 are
 // in ui_gallery_test.dart, the game and the script errors in test/game.
+import 'package:flutter/services.dart';
 import 'package:flutter_lua_bridge_example/chapters/canvas_page.dart';
 import 'package:flutter_lua_bridge_example/chapters/worker_page.dart';
 import 'package:flutter_lua_bridge_example/l10n/app_localizations.dart';
@@ -142,6 +143,14 @@ void main() {
   testWidgets('chapter 5: a LuaWorker computes, and a timeout stops a loop', (
     tester,
   ) async {
+    // The chapter 3 test loaded dynamic_lua.lua: its cached future belongs to
+    // the fake clock of that test and would never answer here.
+    rootBundle.clear();
+    // Tall enough for every card of the page.
+    tester.view
+      ..physicalSize = const Size(1200, 2400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(page(const WorkerPage(limit: 2000)));
     await tester.pump();
 
@@ -158,6 +167,10 @@ void main() {
     await tester.pump();
     expect(find.textContaining('count_primes(2000) = 303'), findsNothing);
     await until(tester, find.textContaining('count_primes(2000) = 303'));
+
+    // A generated client in a worker: a typed result on this isolate.
+    await tester.tap(find.textContaining('类型化契约放进 worker'));
+    await until(tester, find.textContaining('= 23 (dynamic:affine)'));
 
     // Without an isolate the call gives the same result.
     await tester.tap(find.textContaining('不开 isolate：'));

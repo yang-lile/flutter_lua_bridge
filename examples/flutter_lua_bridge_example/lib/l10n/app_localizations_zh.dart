@@ -84,6 +84,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chapter5Forever => '死循环，500 毫秒超时';
 
   @override
+  String get chapter5Typed => '类型化契约放进 worker：typed_worker.dart';
+
+  @override
   String chapter5Stall(int ms) {
     return '界面卡住 $ms 毫秒';
   }

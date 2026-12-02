@@ -139,6 +139,9 @@ real `build_runner build` (and so `build.yaml`) on them and on the example.
   routes in separate instances, the Material and Cupertino widgets, the
   lazy core list, and remote bundles (download, bad version, offline,
   built-in).
+- A generated client in a `LuaWorker` (`test/typed_worker_test.dart`): a
+  typed result, a wrong type with its path, a Lua error with its traceback,
+  a loop stopped by the timeout, and a script that lacks a method.
 - The card game (`test/game`) loads its typed card catalog, passives and
   skill effects from Lua, and checks that the same seeded battle gives the
   same events with the Dart reference formulas and with the Lua formulas.

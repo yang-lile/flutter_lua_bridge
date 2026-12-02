@@ -82,6 +82,7 @@ final chapters = <Chapter>[
     summary: (l) => l.chapter5Summary,
     files: const [
       'lib/chapters/worker_page.dart',
+      'lib/chapters/typed_worker.dart',
       'lua/src/chapters/worker.lua',
     ],
     page: (_) => const WorkerPage(),

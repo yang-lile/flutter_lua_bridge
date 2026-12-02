@@ -23,6 +23,7 @@
   "chapter5OnUi": "No isolate: Lua runs on the UI thread",
   "chapter5OnWorker": "LuaWorker: Lua runs on a background isolate",
   "chapter5Forever": "Endless loop, 500 ms timeout",
+  "chapter5Typed": "A typed contract in a worker: typed_worker.dart",
   "chapter5Stall": "the UI stopped for {ms} ms",
   "@chapter5Stall": {
     "placeholders": {

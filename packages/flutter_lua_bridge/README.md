@@ -40,6 +40,30 @@ try {
   created the runtime. `LuaWorker` runs a runtime on a background isolate
   instead (see below).
 
+## `LuaRuntime` or `LuaWorker`
+
+They are not two engines. A `LuaRuntime` is a Lua state, used from the
+isolate that created it. A `LuaWorker` is an isolate that owns one
+`LuaRuntime` and passes calls to it as messages; inside its `setup` you have
+that runtime and everything a runtime can do.
+
+| | `LuaRuntime` | `LuaWorker` |
+| --- | --- | --- |
+| Lua runs on | the calling isolate (the UI isolate, usually) | a background isolate |
+| A call | synchronous, about a microsecond | a `Future`, one message each way |
+| While Lua runs | the caller waits: a slow script freezes the UI | the caller goes on |
+| A script that never returns | blocks the isolate for good | stopped by `timeout` or `interrupt()` |
+| What crosses | values and handles (`LuaTable`, `LuaFunction`) | plain data only |
+| Generated clients | `BattleApiClient(runtime: lua)` | created inside `setup`; see below |
+
+Use a `LuaRuntime` for Lua that ships with the app and returns quickly,
+which is the usual case: game rules, formulas, configuration, screens. Use
+a `LuaWorker` for Lua that takes long, or that the app has not been tested
+with and so cannot rely on to return: a script from a server or a user.
+"Untrusted" here is about hanging and wasting memory. The sandbox
+(`LuaLibrary.safe`) is the same in both, and a worker is not a security
+boundary beyond it.
+
 ## Background isolate
 
 Heavy or untrusted Lua blocks the isolate it runs on. A `LuaWorker` owns a
@@ -81,6 +105,11 @@ try {
   arrives as its `toString()` in `cause`.
 - Keep cheap calls on a plain `LuaRuntime`: a worker call costs a message
   round trip.
+- A generated client takes a `LuaRuntime`, so create it in `setup` and
+  expose a Dart function for `call`. The example's
+  [`typed_worker.dart`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/examples/flutter_lua_bridge_example/lib/chapters/typed_worker.dart)
+  is a reference: typed arguments and results on the calling isolate, and
+  the client's failures with their status.
 - `close()` frees the isolate and its Lua state; call it when you are done,
   for example in `dispose`. Forgetting it is not fatal: an idle worker does
   not keep the program running, and an unreferenced one is closed when it

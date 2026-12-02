@@ -23,6 +23,9 @@ A release of a package has the git tag `<package>/<version>`, for example
   `LuaTypeException` has `path`, `expected` and `actual`.
 - `flutter_lua_bridge_codegen`: each contract gets a generated
   `<name>ContractFingerprint` constant. The bridge does not compare it.
+- The example app shows a generated client in a `LuaWorker`
+  (`lib/chapters/typed_worker.dart`), and the documentation says when to
+  use a `LuaRuntime` and when a `LuaWorker`.
 - The example app has one Lua formula backend, and chapter 4 shows what a
   failing script reports instead of comparing levels.
 - `flutter_lua_bridge`: the build hook no longer downloads Lua archives,

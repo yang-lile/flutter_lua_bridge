@@ -305,6 +305,16 @@ Values are `null`, `bool`, `int`, `double`, `String` or handles
 Dart `Map`/`List` are copied into tables. Prefer the generated APIs for
 anything with a stable shape.
 
+`LuaWorker` is not a second engine: it is an isolate that owns one
+`LuaRuntime`. Default to a `LuaRuntime` (synchronous, on the calling
+isolate) for Lua that ships with the app; use a worker for Lua that takes
+long or may not return (delivered or user scripts). Generated clients take
+a `LuaRuntime`: for a worker, create the client in `setup`, expose a Dart
+function with `lua['name'] = lua.function(...)` that catches
+`LuaBridgeException` and returns it as plain values, and rebuild the typed
+result on the calling isolate (reference:
+`examples/flutter_lua_bridge_example/lib/chapters/typed_worker.dart`).
+
 `LuaWorker.spawn(setup: topLevelFn)` runs a runtime on a background isolate:
 `await worker.call('mod.fn', [args], timeout: ...)`, `run`,
 `interrupt()`, `close()`. Plain data only crosses; a timeout fails the call

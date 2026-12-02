@@ -214,6 +214,48 @@ time limit of its own. What exists:
   same stops a call that waits for a `Future` that never completes.
   Chapter 5 of the example (`lib/chapters/worker_page.dart`) shows both.
 
+"Cannot fully trust" means here: the app was not tested with this exact
+script, so it may loop, take long or use much memory. What a script may
+*do* is limited by the sandbox and by the `@DartApi` methods you register,
+the same on a `LuaRuntime` and in a `LuaWorker`; a worker adds the time
+limit and keeps the UI isolate free. The two are compared in the
+[package README](../packages/flutter_lua_bridge/README.md#luaruntime-or-luaworker).
+
+### A typed contract in a worker
+
+A generated client takes a `LuaRuntime`, and `LuaWorker.call` takes a
+function name and plain data. To have both, create the client inside the
+worker and carry the values across yourself:
+
+```dart
+static LuaWorkerSetup _setup(String source) => (lua) {     // worker isolate
+  final client = DynamicLuaApiClient.load(runtime: lua, source: source);
+  lua['calculate'] = lua.function((arguments) {
+    try {
+      final result = client.calculate(/* input from arguments */);
+      return LuaValues([true, result.value, result.implementation]);
+    } on LuaBridgeException catch (error) {
+      return LuaValues([false, error.status.name, error.message, error.traceback]);
+    }
+  });
+};
+
+final reply = await worker.call('calculate', [...], timeout: timeout); // UI isolate
+```
+
+The full class, which rebuilds `CalculationResult`, `LuaTypeException` and
+`LuaBridgeException` on the calling isolate, is
+`lib/chapters/typed_worker.dart` in the example, with
+`test/typed_worker_test.dart`. Three things to keep:
+
+- Catch `LuaBridgeException` in the worker and send it as values. Thrown
+  through the Dart function, it would arrive as `LuaStatus.host` with the
+  real failure as text.
+- A timeout still arrives as `LuaStatus.interrupted`, and the worker stays
+  usable.
+- It is hand-written per method. The generator does not write it: wrap the
+  few coarse calls that need a worker, not a whole contract.
+
 The practical rule for delivered business logic: test it with the same
 project before publishing (conditions 2 and 6), keep loops bounded by the
 input, and catch `LuaBridgeException` where the app calls it.

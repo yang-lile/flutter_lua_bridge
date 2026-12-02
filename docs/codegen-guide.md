@@ -18,6 +18,11 @@ file: a hash of what a Lua script sees of the contract (modules, Lua names
 and types). The bridge never compares it; see
 [Versioning](dynamic-lua.md#versioning) for its use.
 
+The client belongs to the `LuaRuntime` it was created with, and so to that
+runtime's isolate. To call a contract on a background isolate, create the
+client inside a `LuaWorker`; see
+[A typed contract in a worker](dynamic-lua.md#a-typed-contract-in-a-worker).
+
 For `@DartApi(module: 'host') abstract class HostApi` it contains
 `registerHostApi(HostApi? api, {required LuaRuntime runtime})`; pass `null` to
 unregister. Lua obtains the implementation with `bridge.getHostApi()`.

@@ -23,6 +23,7 @@
   "chapter5OnUi": "不开 isolate：Lua 直接在界面线程上运行",
   "chapter5OnWorker": "LuaWorker：Lua 在后台 isolate 上运行",
   "chapter5Forever": "死循环，500 毫秒超时",
+  "chapter5Typed": "类型化契约放进 worker：typed_worker.dart",
   "chapter5Stall": "界面卡住 {ms} 毫秒",
   "chapter6Title": "用 Lua 写界面",
   "chapter6Summary": "LuaView、Material 和 Cupertino 组件、Lua 实例之间的路由",

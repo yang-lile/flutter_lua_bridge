@@ -1,14 +1,18 @@
 // Chapter 5: Lua work on a background isolate with LuaWorker, next to the
-// same work as a synchronous call.
+// same work as a synchronous call. typed_worker.dart puts a generated client
+// in a worker.
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../bridge/scenarios.dart';
 import '../l10n/app_localizations.dart';
 import 'chapter_page.dart';
+import 'typed_worker.dart';
 
 const _asset = 'assets/lua/chapters/worker.lua';
+const _contractAsset = 'assets/lua/dynamic_lua.lua';
 
 /// How far `count_primes` counts: about a second. A shorter freeze is
 /// measured but hard to see.
@@ -35,6 +39,9 @@ class _WorkerPageState extends State<WorkerPage>
   /// Started once and reused: a worker is an isolate with a runtime, so
   /// keep one for many calls rather than one per call.
   late final Future<LuaWorker> _worker = _startWorker();
+
+  /// A generated client in a worker of its own, started at its first use.
+  Future<CalculatorWorker>? _calculator;
 
   /// Ticks once per frame, to measure the pauses between frames.
   late final Ticker _frames = createTicker(_frame);
@@ -73,6 +80,7 @@ class _WorkerPageState extends State<WorkerPage>
     _gaps.dispose();
     // Closing stops a call that is still running.
     _worker.then((worker) => worker.close()).ignore();
+    _calculator?.then((calculator) => calculator.close()).ignore();
     super.dispose();
   }
 
@@ -136,6 +144,23 @@ class _WorkerPageState extends State<WorkerPage>
     timeout: const Duration(milliseconds: 500),
   );
 
+  /// A typed call: the contract is checked in the worker, and this isolate
+  /// gets a [CalculationResult] or a [LuaBridgeException].
+  Future<Object?> _typed() async {
+    final calculator = await (_calculator ??= rootBundle
+        .loadString(_contractAsset)
+        .then(CalculatorWorker.spawn));
+    final result = await calculator.calculate(
+      const CalculationInput(
+        base: 7,
+        multiplier: 3,
+        add: 2,
+        operation: 'affine',
+      ),
+    );
+    return '${result.value} (${result.implementation})';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -143,11 +168,12 @@ class _WorkerPageState extends State<WorkerPage>
       (l10n.chapter5OnUi, 'count_primes(${widget.limit})', _onUiIsolate),
       (l10n.chapter5OnWorker, 'count_primes(${widget.limit})', _inWorker),
       (l10n.chapter5Forever, 'forever()', _forever),
+      (l10n.chapter5Typed, 'DynamicLuaApi.calculate(affine)', _typed),
     ];
     return ChapterPage(
       title: l10n.chapter5Title,
       intro: l10n.chapter5Intro,
-      luaAssets: const [_asset],
+      luaAssets: const [_asset, _contractAsset],
       children: [
         const Center(
           child: SizedBox.square(
