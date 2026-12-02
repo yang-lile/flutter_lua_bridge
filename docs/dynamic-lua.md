@@ -284,8 +284,6 @@ returned it, never a wrong value further on in the app.
 
 ## Store policies
 
-Interpreted scripts that run in a sandbox and do not change the purpose of
-the app are generally accepted, but the rules are the stores', not this
-library's. Check the current App Store Review Guidelines (sections 2.5.2
-and 4.7) and Google Play's policy on code downloaded at runtime before
-relying on delivered scripts.
+Delivering scripts is a technical exploration: this library does not
+guarantee that it is fit for production, nor that an app using it complies
+with the rules of an app store. See [Store compliance](store-compliance.md).

@@ -2,7 +2,17 @@
 
 ## Architecture
 
-This repository is a Dart workspace with seven packages:
+This file is for the AI assistants and people who maintain this repository.
+Users of the packages read `README.md` and `docs/`; an assistant that only
+uses the library reads `skills/flutter-lua-bridge/SKILL.md`.
+
+This repository is a Dart workspace with eight packages. Three are the
+library and are published on pub.dev: `flutter_lua_bridge`,
+`flutter_lua_bridge_codegen_annotation` and `flutter_lua_bridge_codegen`.
+The other five are experiments (`publish_to: none`): the UI packages
+explore writing Flutter UI in Lua, and the remote and `lua_fetch` packages
+are reference code for delivery. Do not publish an experiment, and do not
+describe one as production-ready.
 
 - `packages/flutter_lua_bridge`: the bundled Lua releases (5.3, 5.4, 5.5), the
   native asset hook, the `flb` C shim, its generated bindings, the `LuaRuntime`
@@ -112,6 +122,35 @@ a separate generator CLI.
   library. Update it together with any change to the contract rules,
   generated API names, commands or file layout.
 
+## Documentation rules
+
+- `main` is the development branch and may be ahead of pub.dev. The root
+  README says so; keep that note, and keep user instructions that fetch
+  from this repository (the skill install) on the newest
+  `flutter_lua_bridge/<version>` tag, never on `main`.
+- A breaking change on `main` makes the published READMEs wrong for
+  everyone who follows a `blob/main` link from pub.dev. Release soon after
+  it, and do not leave `main` in that state across unrelated work.
+- Until 1.0.0 the API is not stable. Mark what breaks in the package
+  changelog; no migration guide and no deprecation period are owed.
+- The root README lists every package with its role and status (published
+  or experiment). Update the list, `docs/development.md` and this file
+  when a package is added, published or removed.
+- Platforms are Android, iOS, macOS, Linux and Windows; the web is not
+  supported. The `platforms:` of every package, the root README and the
+  tags on pub.dev must agree.
+- The size figures in the root README are measured, not estimated: an
+  empty `flutter create` app against the same app creating a `LuaRuntime`,
+  release builds (`flutter build apk --release --split-per-abi`,
+  `flutter build ios --release --no-codesign`). Measure again when the
+  bundled Lua or the shim changes noticeably, and state the Flutter and
+  Lua versions.
+- Delivering Lua from a server is presented as a technical exploration.
+  Never write that it is production-ready or store-compliant; link
+  `docs/store-compliance.md` wherever it is offered.
+- `docs/troubleshooting.md` takes the failures users actually report. Add
+  an entry with the literal error text when an issue shows a new one.
+
 ## Generated calls and failures
 
 - A generated client `implements` its contract interface. A method returns
@@ -172,9 +211,13 @@ scores the packed packages locally as pub.dev does. Publishing is described
 in [`docs/development.md`](docs/development.md#publishing).
 
 The Flutter release is pinned in `.fvmrc`; use `fvm flutter` and `fvm dart`.
-Do not keep compatibility with older SDKs or dependency majors: when a
-dependency needs a newer SDK, move `.fvmrc`, the `sdk:` constraints and the
-CI workflows to the newer stable release.
+The workspace, the experiments and the example require that release. The
+three published packages accept Dart 3.13 (Flutter 3.47), checked by
+`tool/test_min_sdk.sh` and its CI job. Do not write code to work around an
+older SDK or dependency major: when a dependency or a language feature
+needs a newer SDK, raise the floor instead (`sdk:` constraints, the CI
+job, and the requirement in the README, `docs/getting-started.md`,
+`docs/troubleshooting.md` and the skill).
 
 If native asset hooks fail locally because of stale `.dart_tool` state, repeat
 the check in a clean checkout or CI runner and report the environment failure;

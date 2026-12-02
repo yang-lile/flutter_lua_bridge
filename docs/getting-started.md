@@ -36,12 +36,18 @@ source from a file instead of the asset bundle.
 
 ## Step 0: Requirements
 
-- **Flutter 3.50 or later (Dart 3.14).** The packages require it.
+- **Flutter 3.47 or later (Dart 3.13), kept current.** The packages are
+  developed on the newest stable Flutter, and 3.47 is the oldest release
+  they are tested on. Below it, `flutter pub add` quietly resolves an old
+  0.1.x release that this guide does not describe: check
+  `flutter --version` and run `flutter upgrade` first.
+- **Android, iOS, macOS, Linux or Windows.** The web is not supported.
 - **A C compiler for every platform you build for**: Xcode for iOS and
   macOS, the Android NDK (installed through Android Studio) for Android,
   clang or gcc on Linux, Visual Studio with the C++ workload on Windows.
   *Why:* the build hook compiles the bundled Lua sources with the platform's
   toolchain, the same one Flutter already needs for those platforms.
+  If the hook fails, see [Troubleshooting](troubleshooting.md).
 - *Optional:* a Teal extension for your editor (for VS Code, "Teal Language
   Support"), for completion and type errors while you type.
 

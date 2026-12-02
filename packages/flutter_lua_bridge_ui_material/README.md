@@ -41,6 +41,10 @@ return App {
 }
 ```
 
+> **Experimental.** This package explores writing Flutter UI in Lua. It is not on
+> pub.dev, may change or disappear without notice, and is not recommended
+> for production.
+
 ## Install
 
 The package is not on pub.dev. Depend on it from this repository, and

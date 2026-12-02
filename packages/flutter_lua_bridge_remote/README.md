@@ -18,6 +18,13 @@ RemoteLuaView(
 )
 ```
 
+> **Experimental.** This package explores delivering Lua over the network, as
+> reference code. It is not on
+> pub.dev, may change or disappear without notice, and is not recommended
+> for production. Delivering code to an installed app is not
+> guaranteed to comply with the rules of an app store: read
+> [Store compliance](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/store-compliance.md).
+
 ## Install
 
 The package is not on pub.dev. Depend on it from this repository, and

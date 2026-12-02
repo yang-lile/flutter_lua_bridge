@@ -9,7 +9,9 @@ local source tree, but its build hook never downloads. Use this package
 when the Lua you want is only available as an archive: fetch it once,
 commit or cache the tree, and builds stay offline and reproducible.
 
-Not on pub.dev: depend on it from this repository, as a dev dependency.
+> **Experimental.** A reference for fetching a Lua release at development
+> time. It is not on pub.dev and may change or disappear without notice:
+> depend on it from this repository, as a dev dependency.
 
 ```sh
 dart run flutter_lua_bridge_lua_fetch \

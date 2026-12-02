@@ -6,7 +6,7 @@
 widget 的包，以及把 Lua 源码压缩包下载成本地源码树的命令行工具
 `flutter_lua_bridge_lua_fetch`（构建钩子本身不联网）。应用在运行期只依赖运行时（用 Lua 写界面时再加 UI 包）；注解由运行时
 再导出；生成器和 `build_runner` 是开发期依赖。运行时不依赖生成器，生成器依赖
-运行时（用它来运行 Teal 编译器）。UI 包的分层规则见 [`AGENTS.md`](AGENTS.md)。
+运行时（用它来运行 Teal 编译器）。UI 包的分层规则见 [`AGENTS.md`](../AGENTS.md)。
 
 ```mermaid
 flowchart LR
@@ -47,19 +47,7 @@ examples/flutter_lua_bridge_example/
 `dart run flutter_lua_bridge_codegen:run` 不启动 App，直接在 `LuaRuntime` 上
 运行 `lua/test` 里的入口，用来单独测试 Lua 侧。
 
-生成的客户端只有一种调用方式：`implements` 契约接口，方法直接返回声明的
-类型，失败时抛 `LuaBridgeException`。`status` 说明出错的是哪一方；值不符合
-契约时是 `LuaTypeException`，带 `path`、`expected`、`actual`；Lua 抛出的错误
-带 Lua 的 `traceback`。生成器还为每份契约生成一个指纹常量
-（`<name>ContractFingerprint`），供业务侧判断下发的脚本是否与本版本匹配。
+设计细节见 [`codegen-design.md`](codegen-design.md)。
 
-设计细节见 [`docs/codegen-design.md`](docs/codegen-design.md)。
-
-## 验证入口
-
-```sh
-./tool/ci_light.sh                                        # 日常门禁
-./tool/ci.sh                                              # 发布门禁
-python3 packages/flutter_lua_bridge/tool/test_native.py   # C 层，全部内置 Lua
-./tool/test_lua_versions.sh                               # 运行时与生成器，全部内置 Lua
-```
+检查与发布流程见 [`development.md`](development.md)，维护规则见
+[`AGENTS.md`](../AGENTS.md)。
