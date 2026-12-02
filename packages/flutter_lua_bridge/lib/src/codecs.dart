@@ -1,43 +1,54 @@
+import 'package:meta/meta.dart';
+
 import 'errors.dart';
 
 /// Internal representation of a copied Lua table. No Lua pointer escapes.
+@internal
 class BridgeTable {
   BridgeTable(this.entries);
   final Map<Object, Object?> entries;
 }
 
 /// Generator support. This protocol can change between releases.
+@internal
 class BridgeCodec<T> {
   const BridgeCodec(this.encode, this.decode);
   final Object? Function(T value, String path) encode;
   final T Function(Object? value, String path) decode;
 }
 
+@internal
 final bridgeInt = BridgeCodec<int>((v, _) => v, (v, p) {
   if (v is int) return v;
   throw LuaTypeException(p, 'Lua integer', v);
 });
+@internal
 final bridgeDouble = BridgeCodec<double>((v, _) => v, (v, p) {
   if (v is num) return v.toDouble();
   throw LuaTypeException(p, 'Lua number', v);
 });
+@internal
 final bridgeBool = BridgeCodec<bool>((v, _) => v, (v, p) {
   if (v is bool) return v;
   throw LuaTypeException(p, 'boolean', v);
 });
+@internal
 final bridgeString = BridgeCodec<String>((v, _) => v, (v, p) {
   if (v is String) return v;
   throw LuaTypeException(p, 'UTF-8 string', v);
 });
+@internal
 BridgeCodec<T?> bridgeNullable<T>(BridgeCodec<T> inner) => BridgeCodec(
   (v, p) => v == null ? null : inner.encode(v, p),
   (v, p) => v == null ? null : inner.decode(v, p),
 );
+@internal
 Map<Object, Object?> bridgeFields(Object? value, String path) {
   if (value is BridgeTable) return value.entries;
   throw LuaTypeException(path, 'table', value);
 }
 
+@internal
 BridgeCodec<List<T>> bridgeList<T>(BridgeCodec<T> inner) => BridgeCodec(
   (v, p) => BridgeTable({
     for (var i = 0; i < v.length; i++) i + 1: inner.encode(v[i], '$p[$i]'),
@@ -59,6 +70,7 @@ BridgeCodec<List<T>> bridgeList<T>(BridgeCodec<T> inner) => BridgeCodec(
     ];
   },
 );
+@internal
 BridgeCodec<Map<String, T>> bridgeMap<T>(BridgeCodec<T> inner) => BridgeCodec(
   (v, p) => BridgeTable({
     for (final e in v.entries) e.key: inner.encode(e.value, '$p.${e.key}'),
@@ -74,6 +86,7 @@ BridgeCodec<Map<String, T>> bridgeMap<T>(BridgeCodec<T> inner) => BridgeCodec(
     };
   },
 );
+@internal
 void bridgeArgumentCount(List<Object?> values, int expected, String path) {
   if (values.length != expected) {
     throw LuaBridgeException(
@@ -89,6 +102,7 @@ LuaErrorKind _luaErrorKind(Object? value) => switch (value) {
 };
 
 /// Decodes the result envelope emitted by generated O1/O2 Lua bindings.
+@internal
 LuaCallResult<T> decodeLuaResult<T>(
   Object? value,
   String path,
@@ -125,4 +139,5 @@ LuaCallResult<T> decodeLuaResult<T>(
   }
 }
 
+@internal
 T valueOrNull<T>(Object? value) => value as T;

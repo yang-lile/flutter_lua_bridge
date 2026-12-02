@@ -1,3 +1,9 @@
+## Unreleased
+
+- Generated parts start with
+  `// ignore_for_file: invalid_use_of_internal_member`: the support names
+  of `flutter_lua_bridge` they use are `@internal` from its next release.
+
 ## 0.3.0
 
 - Contract methods may return `Future<T>` or `Future<void>`. An asynchronous

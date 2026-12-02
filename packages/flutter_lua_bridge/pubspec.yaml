@@ -11,6 +11,7 @@ environment:
 
 dependencies:
   ffi: ^2.2.0
+  meta: ^1.16.0
   flutter_lua_bridge_codegen_annotation: ^0.2.0
   code_assets: ^2.2.0
   hooks: ^2.2.0

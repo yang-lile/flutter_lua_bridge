@@ -8,6 +8,13 @@
 - The package no longer depends on `archive` and `crypto`.
 - The published package leaves out the C shim's sanitizer tests
   (`native/flb_test.c`) and the development scripts in `tool/`.
+- The names that only generated code uses are `@internal`: the codecs
+  (`BridgeCodec`, `BridgeTable`, `bridgeInt` and the other `bridge...`
+  functions, `decodeLuaResult`, `valueOrNull`), `LuaBinding`,
+  `BridgeHostMethod`, `LuaRuntime.bindLua` and `LuaRuntime.registerDart`.
+  The analyzer now reports them in hand-written code, and in `.g.dart`
+  files until they are generated again with the next
+  `flutter_lua_bridge_codegen`.
 
 ## 0.3.0
 

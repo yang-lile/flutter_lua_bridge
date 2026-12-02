@@ -292,6 +292,9 @@ String _resultType(BridgeApi api, BridgeMethod method) {
 String emitDart(BridgeSchema schema) {
   final module = _dartString(schema.bridgeModule);
   final out = StringBuffer()
+    // The support names of the runtime are `@internal`: only generated code
+    // may use them.
+    ..writeln('// ignore_for_file: invalid_use_of_internal_member')
     ..writeln('const _\$bridgeLua = ${_dartString(emitLua(schema))};');
   for (final enumeration in schema.enums) {
     final name = enumeration.name;

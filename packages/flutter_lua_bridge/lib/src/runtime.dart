@@ -4,6 +4,7 @@ import 'dart:ffi';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:meta/meta.dart';
 
 import 'codecs.dart';
 import 'errors.dart';
@@ -446,6 +447,7 @@ final class LuaRuntime implements Finalizable {
   }
 
   /// Generator support; application code uses the generated API constructor.
+  @internal
   LuaBinding bindLua({required String module, required List<String> methods}) {
     _moduleName(module);
     final table = _moduleTable(module);
@@ -461,6 +463,7 @@ final class LuaRuntime implements Finalizable {
   }
 
   /// Generator support; passing null unregisters an interface.
+  @internal
   void registerDart({
     required String module,
     required Map<String, BridgeHostMethod>? methods,
@@ -1263,6 +1266,7 @@ final class LuaUserdata extends LuaRef {
 }
 
 /// Generator support: the Lua side of one generated interface.
+@internal
 class LuaBinding {
   LuaBinding._(this._runtime, this._module);
   final LuaRuntime _runtime;
@@ -1279,6 +1283,7 @@ class LuaBinding {
 }
 
 /// Generator support: one Dart method callable from Lua.
+@internal
 class BridgeHostMethod {
   const BridgeHostMethod(this.invoke, {this.isVoid = false});
   final Object? Function(List<Object?> arguments) invoke;
