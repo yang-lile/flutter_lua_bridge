@@ -1,3 +1,14 @@
+## Unreleased
+
+- Breaking: the build hook no longer downloads Lua. `lua_source` takes a
+  bundled release line or a local source tree; a URL, or the
+  `lua_sha256` setting, fails the build with a pointer to
+  `flutter_lua_bridge_lua_fetch`, which fetches and verifies an archive
+  into a local tree once. Builds no longer reach the network.
+- The package no longer depends on `archive` and `crypto`.
+- The published package leaves out the C shim's sanitizer tests
+  (`native/flb_test.c`) and the development scripts in `tool/`.
+
 ## 0.3.0
 
 Lua can now run off the UI isolate and wait for asynchronous Dart code.

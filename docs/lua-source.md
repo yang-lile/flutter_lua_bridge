@@ -16,22 +16,39 @@ hooks:
       lua_version: "5.5"
       # Or a local source tree, relative to the workspace root:
       # lua_source: third_party/lua-5.4
-      # Or an immutable archive URL, with a fixed version label:
-      # lua_source: https://example.com/lua-5.5.tar.gz
-      # lua_version: 5.5.0
-      # Optional: lua_sha256: <64-character SHA-256 digest>
 ```
 
 - A source tree must contain `src/lua.h` and the Lua library sources. The hook
   checks them against a fixed manifest; the standalone `lua.c` and `luac.c`
   programs are never compiled.
-- A URL source needs a fixed `lua_version` label. With `lua_sha256` the
-  downloaded archive is verified and cached under the hook's shared output
-  directory. Without a digest the URL and the label form the cache key, so
-  change `lua_version` when the remote content changes.
+- The hook never downloads: a URL in `lua_source`, or `lua_sha256`, fails
+  the build with a pointer to the next section.
 - Differences between Lua releases are handled inside `native/flb.c`, so the
   Dart bindings are identical for every release and the hook does not impose
   a version.
+
+## A Lua release that is only an archive
+
+`flutter_lua_bridge_lua_fetch` (in this repository, a dev dependency)
+downloads an archive once, verifies its SHA-256 and unpacks it into a local
+tree, which `lua_source` then names. The build stays offline, and the
+runtime package does not depend on `archive` or `crypto`.
+
+```sh
+dart run flutter_lua_bridge_lua_fetch \
+  --url https://www.lua.org/ftp/lua-5.4.9.tar.gz \
+  --sha256 <64-character digest> \
+  --out third_party/lua-5.4.9
+```
+
+```yaml
+hooks:
+  user_defines:
+    flutter_lua_bridge:
+      lua_source: third_party/lua-5.4.9
+```
+
+Without `--sha256` the command prints the digest to pin next time.
 
 `LuaRuntime.luaVersion` reports the release the application runs on (for
 example `504`).

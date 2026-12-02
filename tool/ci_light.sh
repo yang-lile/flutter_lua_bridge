@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 # The lightweight gate: analyzer, generator tests, generated artifact drift,
 # the example's Lua entries, its game and Lua screen tests, the Teal samples
-# of the widget packages and the tests of the widget and remote packages.
+# of the widget packages and the tests of the widget, remote and lua_fetch
+# packages.
 #
 # Set DART_CMD / FLUTTER_CMD to use another launcher, for example
 # DART_CMD="fvm dart" FLUTTER_CMD="fvm flutter".
@@ -20,6 +21,7 @@ fi
 $dart_cmd --suppress-analytics analyze --fatal-infos
 (cd packages/flutter_lua_bridge_codegen_annotation && $dart_cmd --suppress-analytics test)
 (cd packages/flutter_lua_bridge && $dart_cmd --suppress-analytics test test/codecs_test.dart)
+(cd packages/flutter_lua_bridge_lua_fetch && $dart_cmd --suppress-analytics test)
 
 # Runs the builders, including the Teal compiler, and fails on drift.
 DART_CMD="$dart_cmd" ./tool/generate_example.sh --check

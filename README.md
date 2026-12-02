@@ -14,6 +14,7 @@ toolchain is installed, and only Lua is shipped with the app.
 | [`flutter_lua_bridge_ui_material`](packages/flutter_lua_bridge_ui_material) | Material widgets and `Colors` for `flutter_lua_bridge_ui` |
 | [`flutter_lua_bridge_ui_cupertino`](packages/flutter_lua_bridge_ui_cupertino) | Cupertino widgets and `CupertinoColors` for `flutter_lua_bridge_ui` |
 | [`flutter_lua_bridge_remote`](packages/flutter_lua_bridge_remote) | Lua bundles over the network: verified, cached, last good version, `RemoteLuaView` |
+| [`flutter_lua_bridge_lua_fetch`](packages/flutter_lua_bridge_lua_fetch) | Downloads and verifies a Lua source archive into a local tree for the build hook |
 
 ## Quick start
 

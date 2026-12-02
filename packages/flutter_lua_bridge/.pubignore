@@ -5,3 +5,8 @@ pubspec.lock
 # The Lua reference manuals of the bundled releases: the build hook compiles
 # only src/. The license notice stays in src/lua.h.
 third_party/lua-*/doc/
+
+# Development only: the sanitizer tests of the C shim and the scripts that
+# run them or regenerate the bindings.
+native/flb_test.c
+tool/

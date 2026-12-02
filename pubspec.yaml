@@ -13,6 +13,7 @@ workspace:
   - packages/flutter_lua_bridge_ui_material
   - packages/flutter_lua_bridge_ui_cupertino
   - packages/flutter_lua_bridge_remote
+  - packages/flutter_lua_bridge_lua_fetch
   - examples/flutter_lua_bridge_example
   - benchmarks
 dev_dependencies:
@@ -20,8 +21,8 @@ dev_dependencies:
   yaml: ^3.1.3
 
 # Melos reads the packages from `workspace:` above. flutter_lua_bridge, its
-# generator and the annotations are published; the UI and remote packages,
-# the example and the benchmarks have `publish_to: none`.
+# generator and the annotations are published; the UI, remote and lua_fetch
+# packages, the example and the benchmarks have `publish_to: none`.
 #
 #   dart run melos publish                      # dry run of every package
 #   dart run melos publish --no-dry-run         # publish in dependency order

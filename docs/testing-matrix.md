@@ -13,6 +13,7 @@ The repository is a Dart workspace with seven packages and one example:
 | `packages/flutter_lua_bridge_ui_material` | The Material widget registry and the `flb.ui.material` Lua module. |
 | `packages/flutter_lua_bridge_ui_cupertino` | The Cupertino widget registry and the `flb.ui.cupertino` Lua module. |
 | `packages/flutter_lua_bridge_remote` | Lua bundles over the network: `LuaBundleLoader` and `RemoteLuaView`. |
+| `packages/flutter_lua_bridge_lua_fetch` | Downloads, verifies and unpacks a Lua source archive into a local tree for the build hook. |
 | `examples/flutter_lua_bridge_example/lib/bridge` | Application contracts and their generated `.g.dart` parts. |
 | `examples/flutter_lua_bridge_example/lua/src` | Editable Teal and Lua business logic. |
 | `examples/flutter_lua_bridge_example/lua/types` | Generated Teal declarations. |
@@ -48,8 +49,10 @@ Implemented in `packages/flutter_lua_bridge_codegen_annotation/test/annotations_
   Dart functions: waiting, failed futures, the places where Lua cannot
   wait, and interrupt or close while a call waits.
 - Native sanitizer coverage validates the shim on every bundled Lua release.
-- The build hook selects the bundled release, a local tree or a verified
-  archive URL, and builds the native library.
+- The build hook selects the bundled release or a local tree, rejects a
+  URL, and builds the native library. `flutter_lua_bridge_lua_fetch`
+  covers downloading: SHA-256 pinning, zip and tar.gz, unsafe archive
+  paths, and an existing output (`test/fetch_test.dart`).
 
 Fast codec checks are in `packages/flutter_lua_bridge/test/codecs_test.dart`,
 the runtime checks in `test/lua_runtime_test.dart`, tables read as data

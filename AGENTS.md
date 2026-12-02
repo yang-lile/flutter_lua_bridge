@@ -19,6 +19,10 @@ This repository is a Dart workspace with seven packages:
   registries with their `flb.ui.material` / `flb.ui.cupertino` Lua modules.
 - `packages/flutter_lua_bridge_remote`: Lua bundles (`bundle.json`), the
   verified and cached `LuaBundleLoader` and `RemoteLuaView`.
+- `packages/flutter_lua_bridge_lua_fetch`: a command that downloads a Lua
+  source archive, verifies it and unpacks it into a local tree for the
+  `lua_source` hook setting. The runtime's build hook never downloads, so
+  the runtime does not depend on `archive` or `crypto`.
 
 `flutter_lua_bridge_ui` is the core widget layer: it depends on the runtime
 and on `package:flutter/widgets.dart` only, never on the code generator,

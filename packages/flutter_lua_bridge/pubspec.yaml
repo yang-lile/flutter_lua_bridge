@@ -10,8 +10,6 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
-  archive: ^4.7.1
-  crypto: ^3.0.8
   ffi: ^2.2.0
   flutter_lua_bridge_codegen_annotation: ^0.2.0
   code_assets: ^2.2.0

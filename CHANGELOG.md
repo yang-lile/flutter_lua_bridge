@@ -9,9 +9,21 @@ The repository root is not a package. Each package keeps its own changelog:
 - [`flutter_lua_bridge_ui_material`](packages/flutter_lua_bridge_ui_material/CHANGELOG.md)
 - [`flutter_lua_bridge_ui_cupertino`](packages/flutter_lua_bridge_ui_cupertino/CHANGELOG.md)
 - [`flutter_lua_bridge_remote`](packages/flutter_lua_bridge_remote/CHANGELOG.md)
+- [`flutter_lua_bridge_lua_fetch`](packages/flutter_lua_bridge_lua_fetch/CHANGELOG.md)
 
 A release of a package has the git tag `<package>/<version>`, for example
 `flutter_lua_bridge/0.2.0`.
+
+## Unreleased
+
+- `flutter_lua_bridge`: the build hook no longer downloads Lua archives,
+  and the package drops its `archive` and `crypto` dependencies. A URL in
+  `lua_source` now fails the build (breaking).
+- `flutter_lua_bridge_lua_fetch` 0.1.0 (in this repository only): fetches,
+  verifies and unpacks a Lua source archive into a local tree for
+  `lua_source`.
+- The example app drops the unused `ffi` and `cupertino_icons`
+  dependencies.
 
 ## Since 0.2.0
 

@@ -18,14 +18,19 @@ Future<void> main(List<String> args) async {
         return value as String?;
       }
 
-      final configuredSource = readStringDefine(luaSourceUserDefine);
-      final luaSource = await resolveLuaSource(
+      if (input.userDefines[removedLuaSha256UserDefine] != null) {
+        throw const FormatException(
+          '$removedLuaSha256UserDefine belonged to URL sources, which the '
+          'hook no longer downloads. Fetch the archive with '
+          '`dart run $luaFetchPackage --url <url> --sha256 <digest> '
+          '--out <directory>` and set lua_source to that directory.',
+        );
+      }
+      final luaSource = resolveLuaSource(
         packageRoot: input.packageRoot,
         configuredRoot: input.userDefines.path(luaSourceUserDefine),
-        configuredSource: configuredSource,
+        configuredSource: readStringDefine(luaSourceUserDefine),
         version: readStringDefine(luaVersionUserDefine),
-        sha256: readStringDefine(luaSha256UserDefine),
-        outputDirectoryShared: input.outputDirectoryShared,
       );
       final sources = [
         ...luaSource.sourceFiles.map((file) => file.toFilePath()),

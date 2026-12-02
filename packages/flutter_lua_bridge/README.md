@@ -158,5 +158,6 @@ hooks:
       lua_version: "5.5"
 ```
 
-A local source tree or a downloaded archive works too; see
+A local source tree works too; the build hook never downloads, and
+`flutter_lua_bridge_lua_fetch` turns a Lua archive into such a tree. See
 [Choosing the Lua source](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/lua-source.md).

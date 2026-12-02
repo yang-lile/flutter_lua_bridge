@@ -92,8 +92,8 @@ configured under `melos:` in the root `pubspec.yaml`) publishes three
 packages in dependency order: `flutter_lua_bridge_codegen_annotation`,
 `flutter_lua_bridge`, then `flutter_lua_bridge_codegen`. The UI and remote
 packages (`flutter_lua_bridge_ui`, `flutter_lua_bridge_ui_material`,
-`flutter_lua_bridge_ui_cupertino`, `flutter_lua_bridge_remote`) are not on
-pub.dev: they, the example and the benchmarks are `publish_to: none` and
+`flutter_lua_bridge_ui_cupertino`, `flutter_lua_bridge_remote`) and
+`flutter_lua_bridge_lua_fetch` are not on pub.dev: they, the example and the benchmarks are `publish_to: none` and
 skipped.
 
 ```sh
