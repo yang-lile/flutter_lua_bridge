@@ -1,6 +1,6 @@
 name: flutter_lua_bridge_remote
 description: "Deliver Lua bundles to a flutter_lua_bridge app: a verified, cached loader with fallback to the last good version, and a RemoteLuaView."
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 
@@ -17,7 +17,7 @@ dependencies:
   crypto: ^3.0.6
   flutter:
     sdk: flutter
-  flutter_lua_bridge: ^0.3.0
+  flutter_lua_bridge: ^0.4.0
   flutter_lua_bridge_ui: ^0.1.0
 
 dev_dependencies:

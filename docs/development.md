@@ -1,5 +1,6 @@
 # Developing this repository
 
+How the packages fit together is in [`architecture.md`](architecture.md).
 Rules for changing the code (source ownership, generated files, commits) are
 in [`AGENTS.md`](../AGENTS.md); what each test tier covers is in
 [`testing-matrix.md`](testing-matrix.md).
@@ -8,10 +9,20 @@ in [`AGENTS.md`](../AGENTS.md); what each test tier covers is in
 
 The repository pins its Flutter release in `.fvmrc` (currently 3.50.1, with
 Dart 3.14); run `fvm install` once and call `fvm flutter` / `fvm dart`. The
-packages require that Dart release or later and track the current majors of
-their dependencies: when a dependency needs a newer SDK, move `.fvmrc`, the
-`environment: sdk:` constraints and the CI workflows to the newer stable
-release rather than keeping compatibility with older ones.
+workspace, the experiments, the example and the benchmarks require that
+release.
+
+The three published packages accept an older SDK: Dart 3.13 (Flutter 3.47),
+the oldest release whose own pinned dependencies (`meta`) still resolve
+with the current `analyzer`, `hooks` and `native_toolchain_c`.
+`tool/test_min_sdk.sh` copies the packages out of the workspace, resolves
+them in a Flutter package with `FLUTTER_CMD` (Flutter pins some packages,
+which a plain Dart resolution does not show) and runs their analyzer and
+tests with `DART_CMD`; CI runs it on Flutter 3.47. The floor is not a
+promise: no code is written to work around an old SDK, and when a
+dependency or a language feature needs a newer one, raise the `sdk:`
+constraints, the CI job and the requirement in the README, the guides and
+the skill together.
 
 ## Checks
 

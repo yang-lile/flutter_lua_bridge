@@ -31,3 +31,21 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: ./tool/ci.sh light
+
+  minimum-sdk:
+    name: Published packages on the oldest supported Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install a C compiler for the native asset hook
+        run: |
+          command -v clang >/dev/null && exit 0
+          sudo=$(command -v sudo || true)
+          $sudo apt-get update
+          $sudo apt-get install -y --no-install-recommends clang
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          cache: true
+      - run: ./tool/test_min_sdk.sh

@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 - Breaking: `LuaCallResult`, `LuaSuccess`, `LuaFailure`, `LuaErrorKind` and
   `LuaResultStatus` are removed together with the safety levels of
@@ -25,8 +25,14 @@
   functions), `LuaBinding`,
   `BridgeHostMethod`, `LuaRuntime.bindLua` and `LuaRuntime.registerDart`.
   The analyzer now reports them in hand-written code, and in `.g.dart`
-  files until they are generated again with the next
-  `flutter_lua_bridge_codegen`.
+  files until they are generated again with
+  `flutter_lua_bridge_codegen` 0.4.0.
+- Requires Dart 3.13 (Flutter 3.47) instead of Dart 3.14 (Flutter 3.50).
+  The newest stable Flutter is still the one the package is developed on.
+- Requires `flutter_lua_bridge_codegen_annotation` 0.3.0.
+- The lower bound of `meta` is 1.19, which `native_toolchain_c` already
+  required.
+- The README lists the supported platforms; the web is not supported.
 
 ## 0.3.0
 

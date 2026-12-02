@@ -1,19 +1,19 @@
 name: flutter_lua_bridge_codegen
 description: build_runner builders that generate typed Dart/Lua bindings and Teal declarations for flutter_lua_bridge, and compile Teal to Lua.
-version: 0.3.0
+version: 0.4.0
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 
 resolution: workspace
 
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.13.0
 
 dependencies:
   analyzer: ^14.7.0
   build: ^5.0.0
-  flutter_lua_bridge: ^0.3.0
-  flutter_lua_bridge_codegen_annotation: ^0.2.0
+  flutter_lua_bridge: ^0.4.0
+  flutter_lua_bridge_codegen_annotation: ^0.3.0
   glob: ^2.2.0
   path: ^1.9.1
   source_gen: ^4.3.1
@@ -23,6 +23,15 @@ dev_dependencies:
   build_test: ^3.5.23
   flutter_lints: ^6.0.0
   test: ^1.32.0
+
+# The platforms of flutter_lua_bridge, so that pub.dev lists the same ones
+# for every package: the web is not supported.
+platforms:
+  android:
+  ios:
+  macos:
+  linux:
+  windows:
 
 topics:
   - lua

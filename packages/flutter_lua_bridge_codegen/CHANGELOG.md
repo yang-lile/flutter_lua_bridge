@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 - Breaking: the safety levels `O1`, `O2` and `O3` are removed. Every
   generated client `implements` its interface, returns the declared type
@@ -19,7 +19,14 @@
   application that loads scripts from a server can.
 - Generated parts start with
   `// ignore_for_file: invalid_use_of_internal_member`: the support names
-  of `flutter_lua_bridge` they use are `@internal` from its next release.
+  of `flutter_lua_bridge` they use are `@internal` from 0.4.0.
+- `pubspec.yaml` declares the platforms of `flutter_lua_bridge` (Android,
+  iOS, macOS, Linux, Windows), so that pub.dev lists the same ones for
+  every package. The web is not supported.
+- Requires Dart 3.13 (Flutter 3.47) instead of Dart 3.14 (Flutter 3.50).
+  The newest stable Flutter is still the one the package is developed on.
+- Requires `flutter_lua_bridge` 0.4.0 and
+  `flutter_lua_bridge_codegen_annotation` 0.3.0.
 
 ## 0.3.0
 

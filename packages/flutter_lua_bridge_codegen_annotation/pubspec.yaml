@@ -1,16 +1,25 @@
 name: flutter_lua_bridge_codegen_annotation
 description: Annotations shared by flutter_lua_bridge applications and its code generator.
-version: 0.2.0
+version: 0.3.0
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 
 resolution: workspace
 
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.13.0
 
 dev_dependencies:
   test: ^1.32.0
+
+# The platforms of flutter_lua_bridge, so that pub.dev lists the same ones
+# for every package: the web is not supported.
+platforms:
+  android:
+  ios:
+  macos:
+  linux:
+  windows:
 
 topics:
   - lua

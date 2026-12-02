@@ -30,10 +30,10 @@ There is no `<name>_bridge.lua` file; that module lives inside `<name>.g.dart`.
 ```yaml
 # pubspec.yaml
 dependencies:
-  flutter_lua_bridge: ^0.3.0
+  flutter_lua_bridge: ^0.4.0
 dev_dependencies:
   build_runner: ^2.17.1
-  flutter_lua_bridge_codegen: ^0.3.0
+  flutter_lua_bridge_codegen: ^0.4.0
 flutter:
   assets:
     - assets/lua/
@@ -44,7 +44,10 @@ dart run flutter_lua_bridge_codegen:init     # directories, build.yaml, tlconfig
 dart run build_runner build                  # after every contract or lua/src change (or: watch)
 ```
 
-The packages need Dart 3.14 (Flutter 3.50) or later. In a Flutter
+The packages need Dart 3.13 (Flutter 3.47) or later, on Android, iOS,
+macOS, Linux or Windows (not the web). With an older Flutter, pub quietly
+resolves an old 0.1.x release with a different API: check
+`flutter --version` and upgrade Flutter first. In a Flutter
 project use `flutter pub add` / `dart run` the same way. `init` prints the
 steps it could not do (assets entry, missing dependencies, an existing
 `build.yaml` without `lua/**`).

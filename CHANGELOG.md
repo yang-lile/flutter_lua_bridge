@@ -14,28 +14,59 @@ The repository root is not a package. Each package keeps its own changelog:
 A release of a package has the git tag `<package>/<version>`, for example
 `flutter_lua_bridge/0.2.0`.
 
-## Unreleased
+## Since 0.3.0
 
-- The safety levels (`O1`/`O2`/`O3`, `LuaOptimization`, the `optimization`
-  option) and `LuaCallResult` are removed (breaking): a generated client
-  implements its interface, returns the declared type and throws
+What changed after `flutter_lua_bridge/0.3.0`, across the repository, and
+the versions it is released in. The changelog of each package has the
+details.
+
+### flutter_lua_bridge 0.4.0, flutter_lua_bridge_codegen 0.4.0, flutter_lua_bridge_codegen_annotation 0.3.0
+
+- Breaking: the safety levels (`O1`/`O2`/`O3`, `LuaOptimization`, the
+  `optimization` option) and `LuaCallResult` are removed. A generated
+  client implements its interface, returns the declared type and throws
   `LuaBridgeException`, whose `status` says what failed.
   `LuaTypeException` has `path`, `expected` and `actual`.
-- `flutter_lua_bridge_codegen`: each contract gets a generated
-  `<name>ContractFingerprint` constant. The bridge does not compare it.
+- Breaking: the build hook no longer downloads Lua archives, and the
+  runtime drops its `archive` and `crypto` dependencies. A URL in
+  `lua_source` fails the build.
+- Each contract gets a generated `<name>ContractFingerprint` constant. The
+  bridge does not compare it.
+- The names that only generated code uses are `@internal`.
+- The three packages require Dart 3.13 (Flutter 3.47) instead of Dart 3.14
+  (Flutter 3.50), and declare the same platforms: Android, iOS, macOS,
+  Linux and Windows. The web is not supported.
+
+### Experiments
+
+In this repository only, not on pub.dev, and not recommended for
+production.
+
+- `flutter_lua_bridge_ui`, `flutter_lua_bridge_ui_material`,
+  `flutter_lua_bridge_ui_cupertino` and `flutter_lua_bridge_remote` 0.1.1
+  require `flutter_lua_bridge` 0.4.0.
+- `flutter_lua_bridge_lua_fetch` 0.1.0: fetches, verifies and unpacks a Lua
+  source archive into a local tree for `lua_source`.
+
+### Repository
+
+- The README separates the library from the experiments, lists the
+  platforms and what the runtime adds to the size of an app, and says that
+  the API is not stable before 1.0.0.
+- New documents: `docs/troubleshooting.md`, and `docs/store-compliance.md`
+  on Lua delivered from a server, which is a technical exploration and not
+  a promise of store compliance. `PROJECT_OVERVIEW.md` is now
+  `docs/architecture.md`.
+- The skill for AI assistants is installed from the newest release tag
+  instead of `main`.
+- `tool/test_min_sdk.sh` and a CI job test the published packages on
+  Flutter 3.47.
 - The example app shows a generated client in a `LuaWorker`
   (`lib/chapters/typed_worker.dart`), and the documentation says when to
   use a `LuaRuntime` and when a `LuaWorker`.
 - The example app has one Lua formula backend, and chapter 4 shows what a
-  failing script reports instead of comparing levels.
-- `flutter_lua_bridge`: the build hook no longer downloads Lua archives,
-  and the package drops its `archive` and `crypto` dependencies. A URL in
-  `lua_source` now fails the build (breaking).
-- `flutter_lua_bridge_lua_fetch` 0.1.0 (in this repository only): fetches,
-  verifies and unpacks a Lua source archive into a local tree for
-  `lua_source`.
-- The example app drops the unused `ffi` and `cupertino_icons`
-  dependencies.
+  failing script reports instead of comparing levels. It drops the unused
+  `ffi` and `cupertino_icons` dependencies.
 
 ## Since 0.2.0
 
