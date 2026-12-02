@@ -30,47 +30,32 @@ void main() {
     expect(type.nonNullable.dart, 'Map<String, List<int>?>');
   });
 
-  test('exposes optimization policy flags', () {
-    expect(BridgeOptimization.o1.label, 'O1');
-    expect(BridgeOptimization.o1.checksTypes, isTrue);
-    expect(BridgeOptimization.o1.catchesErrors, isTrue);
-    expect(BridgeOptimization.o2.checksTypes, isFalse);
-    expect(BridgeOptimization.o2.catchesErrors, isTrue);
-    expect(BridgeOptimization.o3.checksTypes, isFalse);
-    expect(BridgeOptimization.o3.catchesErrors, isFalse);
-  });
-
-  test('parses optimization names case-insensitively', () {
-    expect(parseBridgeOptimization('o1'), BridgeOptimization.o1);
-    expect(parseBridgeOptimization('O2'), BridgeOptimization.o2);
-    expect(parseBridgeOptimization('o3'), BridgeOptimization.o3);
-    expect(() => parseBridgeOptimization('O4'), throwsFormatException);
-  });
-
   test('builder options default to the conventional layout', () {
     final options = BridgeOptions.parse(const {});
     expect(options.contracts, 'lib/bridge');
     expect(options.types, 'lua/types');
     expect(options.sources, 'lua/src');
     expect(options.output, 'assets/lua');
-    expect(options.optimization, BridgeOptimization.o1);
   });
 
   test('builder options are validated', () {
-    final options = BridgeOptions.parse(const {
-      'contracts': 'lib/api',
-      'optimization': 'O3',
-    });
+    final options = BridgeOptions.parse(const {'contracts': 'lib/api'});
     expect(options.contracts, 'lib/api');
-    expect(options.optimization, BridgeOptimization.o3);
     expect(() => BridgeOptions.parse(const {'typo': 1}), throwsArgumentError);
     expect(
       () => BridgeOptions.parse(const {'output': '../elsewhere'}),
       throwsArgumentError,
     );
+    // The safety levels are gone; the option says so instead of "unknown".
     expect(
-      () => BridgeOptions.parse(const {'optimization': 'O9'}),
-      throwsFormatException,
+      () => BridgeOptions.parse(const {'optimization': 'O1'}),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => '${e.message}',
+          'message',
+          contains('was removed'),
+        ),
+      ),
     );
   });
 

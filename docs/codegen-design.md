@@ -28,12 +28,12 @@ Lua 运行时执行。不使用 LuaRocks、Cyan 或系统 Lua，因此切换 Lua
 和 pigeon 一样，接口整类导出，没有方法级的导出标注。`@LuaName` 只用来改
 Lua 侧的名字。
 
-接口可以 `implements` 不带注解的普通抽象接口并继承其方法。这样同一组方法
-只声明一次，再按不同安全级别各绑定一次（示例中的 `BattleFormulas` 与
-`FormulasO1Api`/`O2Api`/`O3Api`），O3 客户端同时实现这个基础接口。
+接口可以 `implements` 不带注解的普通抽象接口并继承其方法。生成的客户端也
+实现这个基础接口，所以业务代码可以只依赖它，Lua 实现和 Dart 实现可以互换
+（示例中的 `BattleFormulas`：`FormulasApiClient` 与 `DartFormulas`）。
 
-生成的 `bindXxx` 会原地把实现表里的函数替换成包装函数，所以一张表只能绑定
-到一个接口；再绑定到其他接口时直接报错，而不是悄悄复用前一档的包装。
+生成的 `bindXxx` 只检查实现表里每个契约方法都在，然后原样返回这张表，不
+包装函数。
 
 ## 目录
 
@@ -90,25 +90,49 @@ Dart 社区惯例）；`lua/` 整个目录是开发期内容，只有 `assets/lu
 Lua 侧通过 `require("x_bridge")` 拿到 `bindXxx(impl)`（提交实现）和
 `getXxx()`（取得 Dart 提供的接口），类型由 `x_bridge.d.tl` 描述。
 
-## 安全级别
+## 调用与失败
 
-| 级别 | Lua 侧类型检查 | `pcall` | Dart 侧返回 |
-| --- | --- | --- | --- |
-| `O1`（默认） | 有 | 有 | `LuaCallResult<T>` |
-| `O2` | 无 | 有 | `LuaCallResult<T>` |
-| `O3` | 无 | 无 | `T`，失败抛 `LuaBridgeException`；客户端 `implements` 契约接口 |
+生成的客户端只有一种调用方式：方法返回契约声明的类型（`T` 或 `Future<T>`），
+失败时抛 `LuaBridgeException`。
 
-默认级别来自 `build.yaml` 的 `optimization`，
-`@LuaApi(optimization: LuaOptimization.o3)` 按接口覆盖。
+| `status` | 含义 | 排查时看 |
+| --- | --- | --- |
+| `syntax`、`runtime`、`handler` | Lua 脚本的错误 | `message` 和 `traceback`（Lua 调用栈） |
+| `type` | 值不符合契约，异常是 `LuaTypeException` | `path`（如 `BattleApi.damage.result.amount`）、`expected`、`actual` |
+| `host` | Lua 调用的 Dart 函数抛了异常 | `cause` 和 `causeStackTrace` |
+| `memory`、`interrupted` | 触到了应用设置的内存或时间限制 | 限制本身 |
+| `argument`、`bridge` | 调用桥的 Dart 代码用法不对 | `message` |
 
-说明：`flb` shim 下每次调用本身都是受保护的，Lua 错误不会让进程崩溃。所以
-`O2` 与 `O3` 的实际差别是“错误以返回值呈现”还是“以异常呈现”，以及少一层
-`pcall` 包装的开销。
+0.3.0 及之前有三档“安全级别”（`O1`/`O2`/`O3`）和结果类型
+`LuaCallResult<T>`，现已移除，原因：
+
+- **Lua 侧的类型检查是重复的。** 参数由 Dart 编码器按契约写入，返回值由
+  Dart 解码器按契约检查；`O1` 在 Lua 里再检查一遍，只增加每次调用的开销。
+- **Lua 侧的 `pcall` 是重复的，而且丢信息。** `flb` shim 下每次调用本身就
+  是受保护的，Lua 错误不会让进程崩溃。胶水代码里的 `pcall` 在错误到达 shim
+  之前就把栈展开了，调用栈因此丢失（安全沙箱不开 `debug` 库，Lua 里也拿不
+  到）。
+- **两种返回方式让同一份契约有两套调用写法。** Dart SDK 和 Flutter 的惯例
+  是失败抛异常；需要“失败作为值”的调用点用 `try`/`catch` 包一层即可。
+
+`build.yaml` 里遗留的 `optimization` 选项会让构建失败，并提示删除它。
+
+## 契约指纹
+
+生成器为每个契约库生成一个常量，例如 `battle.dart` 生成
+`battleContractFingerprint`，同一个值也写在 `battle_bridge.d.tl` 的注释里。
+它是对“Lua 脚本看得见的契约”的哈希：枚举及其值、数据类的 Lua 字段名和
+类型、每个接口的模块名、Lua 方法名、参数类型和返回类型。只改 Dart 侧的名字
+（配合 `@LuaName`）或注释不会改变它。
+
+它只是一个值：运行时和生成的客户端都不比较它。用法见
+[`dynamic-lua.md`](dynamic-lua.md) 的 Versioning 一节。
 
 ## 不做的事
 
-- **版本 / 指纹校验**：Dart 代码与下发的 Lua 是否匹配属于业务问题，不由工具
-  库处理，已从运行时和生成器中移除。需要时应作为独立的包实现。业务侧可以
+- **版本 / 指纹校验**：Dart 代码与下发的 Lua 是否匹配属于业务问题，运行时
+  和生成的胶水代码都不做这项校验。生成器只提供上面的指纹常量，拿它和什么
+  比、不匹配时怎么办由业务决定；更完整的方案应作为独立的包实现。业务侧可以
   这样分工：契约发生破坏性变化时改 Dart 接口并随 App 发版；只修 Lua 逻辑时
   下发一份完整的 Lua 快照，而不是在旧脚本上叠补丁；选择哪份脚本、回滚到
   哪份，也由业务决定。

@@ -1,5 +1,22 @@
 ## Unreleased
 
+- Breaking: the safety levels `O1`, `O2` and `O3` are removed. Every
+  generated client `implements` its interface, returns the declared type
+  (`T` or `Future<T>`) and throws `LuaBridgeException`; this is what `O3`
+  did. The checks `O1` made in Lua repeated the ones the Dart codecs make,
+  and the `pcall` of `O1`/`O2` repeated the protection of the runtime and
+  lost the Lua traceback.
+  - Delete `optimization` from the builder options in `build.yaml` (the
+    build fails with a message while it is there) and from `@LuaApi(...)`.
+  - Replace a `switch` on `LuaSuccess`/`LuaFailure` with the plain call and
+    catch `LuaBridgeException`: `status` replaces `kind`, and a value that
+    breaks the contract is a `LuaTypeException` with its `path`.
+  - Run the generator again. The Lua glue now only asserts that a bound
+    table has every method, and a table may be bound to several interfaces.
+- Each part contains `const <name>ContractFingerprint`, also written as a
+  comment in `<name>_bridge.d.tl`: a hash of the contract as a Lua script
+  sees it (modules, Lua names, types). The bridge does not compare it; an
+  application that loads scripts from a server can.
 - Generated parts start with
   `// ignore_for_file: invalid_use_of_internal_member`: the support names
   of `flutter_lua_bridge` they use are `@internal` from its next release.

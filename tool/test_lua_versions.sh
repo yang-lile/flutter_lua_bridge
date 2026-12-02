@@ -68,7 +68,7 @@ run_with() {
   (cd "$package" && FLB_EXPECT_LUA_VERSION=$1 $dart_cmd --suppress-analytics test \
     test/lua_runtime_test.dart test/table_data_test.dart)
   (cd "$codegen" && $dart_cmd --suppress-analytics test \
-    test/runtime_test.dart test/levels_test.dart)
+    test/runtime_test.dart test/failures_test.dart)
   (cd "$codegen" && $dart_cmd --suppress-analytics test -P teal-worker)
   (cd "$example" && $dart_cmd --suppress-analytics run \
     flutter_lua_bridge_codegen:run)

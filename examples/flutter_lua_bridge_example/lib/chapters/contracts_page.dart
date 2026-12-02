@@ -1,5 +1,7 @@
 // Chapter 3: typed contracts. The calls below name no Lua function and read
 // no table field by a string: the generated clients do it.
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,11 +16,16 @@ import 'chapter_page.dart';
 /// `missing` in Lua, `offline` in the asynchronous Dart host function.
 const operations = ['affine', 'double', 'missing', 'offline'];
 
-String _show(LuaCallResult<CalculationResult> result) => switch (result) {
-  LuaSuccess(:final value) => '${value.value} (${value.implementation})',
-  LuaFailure(:final kind, :final message) =>
-    'LuaFailure.${kind.name}: $message',
-};
+/// A generated method returns the declared type, or throws a
+/// [LuaBridgeException] whose status says what went wrong.
+Future<String> _show(FutureOr<CalculationResult> Function() call) async {
+  try {
+    final value = await call();
+    return '${value.value} (${value.implementation})';
+  } on LuaBridgeException catch (error) {
+    return 'LuaBridgeException (${error.status.name}): ${error.message}';
+  }
+}
 
 /// Calls every implementation of the scenarios contract with [operation]
 /// and returns one line per call.
@@ -60,12 +67,16 @@ Future<List<String>> runContracts(String operation) async {
       source: await source('dart_host'),
     );
     return [
-      'PureLuaApi.calculate → ${_show(pureLua.calculate(input))}',
-      'PureTealApi.calculate → ${_show(pureTeal.calculate(input))}',
-      'DynamicLuaApi.calculate → ${_show(dynamicLua.calculate(input))}',
-      'DartHostLuaApi.calculate → ${_show(dartHost.calculate(input))}',
+      'PureLuaApi.calculate → '
+          '${await _show(() => pureLua.calculate(input))}',
+      'PureTealApi.calculate → '
+          '${await _show(() => pureTeal.calculate(input))}',
+      'DynamicLuaApi.calculate → '
+          '${await _show(() => dynamicLua.calculate(input))}',
+      'DartHostLuaApi.calculate → '
+          '${await _show(() => dartHost.calculate(input))}',
       'DartHostLuaApi.calculateWithBonus → '
-          '${_show(await dartHost.calculateWithBonus(input))}',
+          '${await _show(() => dartHost.calculateWithBonus(input))}',
     ];
   } finally {
     for (final lua in runtimes) {
@@ -75,7 +86,7 @@ Future<List<String>> runContracts(String operation) async {
 }
 
 /// `BasicApi.run()` from `lua/src/basic.tl`.
-Future<LuaCallResult<RandomResult>> runBasic() async {
+Future<RandomResult> runBasic() async {
   final source = await rootBundle.loadString('assets/lua/basic.lua');
   final lua = LuaRuntime.create();
   try {
@@ -104,13 +115,16 @@ class _ContractsPageState extends State<ContractsPage> {
 
   Future<void> _runBasic() async {
     final l10n = AppLocalizations.of(context)!;
-    final text = switch (await runBasic()) {
-      LuaSuccess(:final value) =>
-        '${l10n.luaVersion} = ${value.luaVersion}\n'
-            '${l10n.randomValueA}: ${value.a}\n'
-            '${l10n.randomValueB}: ${value.b}',
-      LuaFailure(:final message) => message,
-    };
+    String text;
+    try {
+      final value = await runBasic();
+      text =
+          '${l10n.luaVersion} = ${value.luaVersion}\n'
+          '${l10n.randomValueA}: ${value.a}\n'
+          '${l10n.randomValueB}: ${value.b}';
+    } on LuaBridgeException catch (error) {
+      text = '$error';
+    }
     if (mounted) setState(() => _basic = text);
   }
 

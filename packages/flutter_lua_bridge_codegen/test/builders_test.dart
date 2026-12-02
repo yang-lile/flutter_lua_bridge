@@ -1,6 +1,6 @@
 // The builders as build_runner runs them, in memory with package:build_test:
 // which inputs they take, where they write, and how they fail. What the
-// generated code does is covered by levels_test.dart and runtime_test.dart,
+// generated code does is covered by failures_test.dart and runtime_test.dart,
 // and that the committed fixtures are current by
 // tool/generate_example.sh --check.
 import 'package:build/build.dart';

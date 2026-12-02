@@ -71,7 +71,7 @@ dart run flutter_lua_bridge_codegen:run       # run lua/test without the app
      runtime: lua,
      source: await rootBundle.loadString('assets/lua/battle.lua'),
    );
-   final damage = battle.calculateDamage(attacker, defender); // LuaCallResult<int>
+   final damage = battle.calculateDamage(attacker, defender); // int
    ```
 
 ## What you write and what is generated
@@ -108,16 +108,21 @@ my_app/
 Supported types are `bool`, `int`, `double`, `String`, enums, your own data
 classes, `List<T>`, `Map<String, T>` and their nullable forms.
 
-## Safety levels
+## Failures
 
-| Level | Lua type checks | `pcall` | Dart result |
-| --- | --- | --- | --- |
-| `O1` (default) | yes | yes | `LuaCallResult<T>` (`LuaSuccess` / `LuaFailure`) |
-| `O2` | no | yes | `LuaCallResult<T>` |
-| `O3` | no | no | `T`, throws `LuaBridgeException` |
+`BattleApiClient implements BattleApi`: a method returns the declared type,
+and a failed call throws `LuaBridgeException`. Its `status` says what went
+wrong:
 
-Set the default with `optimization` in `build.yaml`, or per interface with
-`@LuaApi(module: 'battle', optimization: LuaOptimization.o3)`.
+| `status` | Meaning | Read |
+| --- | --- | --- |
+| `syntax`, `runtime` | The Lua script is wrong | `message`, `traceback` |
+| `type` | A value does not match the contract (`LuaTypeException`) | `path`, `expected`, `actual` |
+| `host` | A Dart function that Lua called threw | `cause` |
+| `memory`, `interrupted` | A limit the application set was reached | |
+
+The part file also contains `battleContractFingerprint`, a hash of the
+contract as a Lua script sees it, for apps that load scripts from a server.
 
 ## More
 
@@ -130,4 +135,4 @@ Set the default with `optimization` in `build.yaml`, or per interface with
   generated API, contract rules, interface inheritance, `build.yaml` options,
   `tlconfig.lua`, the `run` command and the bundled Teal compiler.
 - [Example app](https://github.com/yang-lile/flutter_lua_bridge/tree/main/examples/flutter_lua_bridge_example):
-  a card battle game with every safety level and a benchmark.
+  a card battle game, a page of script errors and a benchmark.

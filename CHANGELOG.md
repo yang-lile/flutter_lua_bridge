@@ -16,6 +16,15 @@ A release of a package has the git tag `<package>/<version>`, for example
 
 ## Unreleased
 
+- The safety levels (`O1`/`O2`/`O3`, `LuaOptimization`, the `optimization`
+  option) and `LuaCallResult` are removed (breaking): a generated client
+  implements its interface, returns the declared type and throws
+  `LuaBridgeException`, whose `status` says what failed.
+  `LuaTypeException` has `path`, `expected` and `actual`.
+- `flutter_lua_bridge_codegen`: each contract gets a generated
+  `<name>ContractFingerprint` constant. The bridge does not compare it.
+- The example app has one Lua formula backend, and chapter 4 shows what a
+  failing script reports instead of comparing levels.
 - `flutter_lua_bridge`: the build hook no longer downloads Lua archives,
   and the package drops its `archive` and `crypto` dependencies. A URL in
   `lua_source` now fails the build (breaking).

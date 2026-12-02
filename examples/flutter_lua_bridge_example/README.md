@@ -25,8 +25,8 @@ data in `lua/src/cards.tl` and are in Chinese only.
 | --- | --- | --- | --- |
 | 1 | Run Lua and read the results | `LuaRuntime.create`, `run`, reading globals with `lua['name']`, `LuaTable.toDart()`, calling a `LuaFunction`, `close` | [`lib/chapters/run_lua_page.dart`](lib/chapters/run_lua_page.dart), [`lua/src/chapters/config.lua`](lua/src/chapters/config.lua) |
 | 2 | Lua calls Dart functions | `lua.function`, a Dart function that returns a `Future`, `load(...).callAsync()`, a failed future as a Lua error | [`lib/chapters/dart_functions_page.dart`](lib/chapters/dart_functions_page.dart), [`lua/src/chapters/host_functions.lua`](lua/src/chapters/host_functions.lua) |
-| 3 | Typed contracts | `@LuaApi` and `@DartApi`, the generated clients, `LuaCallResult`, Teal checked at build time, an asynchronous method, Lua tested without the app | [`lib/bridge/scenarios.dart`](lib/bridge/scenarios.dart), [`lib/chapters/contracts_page.dart`](lib/chapters/contracts_page.dart), [`lua/src/pure_teal.tl`](lua/src/pure_teal.tl), [`lua/src/dart_host.lua`](lua/src/dart_host.lua) |
-| 4 | Safety levels O1 / O2 / O3 | What each level checks, how it reports a wrong result type and a runtime error, and what it costs | [`lib/game/safety_levels_page.dart`](lib/game/safety_levels_page.dart), [`lua/src/formulas_o1.tl`](lua/src/formulas_o1.tl), [`lua/src/formulas_faulty.lua`](lua/src/formulas_faulty.lua) |
+| 3 | Typed contracts | `@LuaApi` and `@DartApi`, the generated clients, Teal checked at build time, an asynchronous method, Lua tested without the app | [`lib/bridge/scenarios.dart`](lib/bridge/scenarios.dart), [`lib/chapters/contracts_page.dart`](lib/chapters/contracts_page.dart), [`lua/src/pure_teal.tl`](lua/src/pure_teal.tl), [`lua/src/dart_host.lua`](lua/src/dart_host.lua) |
+| 4 | When a script fails | What `LuaBridgeException` reports for a wrong result type (the path of the value) and for a runtime error (the Lua traceback), and what a call through the bridge costs | [`lib/game/script_errors_page.dart`](lib/game/script_errors_page.dart), [`lib/game/formula_lab.dart`](lib/game/formula_lab.dart), [`lua/src/formulas_faulty.lua`](lua/src/formulas_faulty.lua) |
 | 5 | A background isolate | `LuaWorker.spawn`, `run`, `call`, `timeout`; next to it the same work without an isolate, which freezes the UI, with the time between frames drawn as bars | [`lib/chapters/worker_page.dart`](lib/chapters/worker_page.dart), [`lua/src/chapters/worker.lua`](lua/src/chapters/worker.lua) |
 | 6 | Screens written in Lua | `LuaView`, the core, Material and Cupertino widget libraries, `LuaStore`, Dart functions for handlers, routes between Lua instances | [`lib/ui/gallery.dart`](lib/ui/gallery.dart), [`lua/src/ui/`](lua/src/ui) |
 | 7 | Lua delivered over the network | `LuaBundleLoader`, `RemoteLuaView`, verification, the cache, a bad version, offline | [`lib/ui/remote_page.dart`](lib/ui/remote_page.dart), [`assets/remote/`](assets/remote) |
@@ -74,7 +74,7 @@ only downloads bundles needs the client permission alone.
 `integration_test` drives the real app: `app_test.dart` a contract call and
 the language switch, every battle scene with every formula backend, the
 animated arena (pause, reset, leaving mid-battle), the card editor (invalid
-and valid input) and the safety level page with its benchmark;
+and valid input) and the script errors page with its benchmark;
 `chapters_test.dart` the widget tests of the chapters. Any uncaught
 exception or Flutter error fails it:
 
@@ -89,22 +89,22 @@ The game is the example of a larger contract, `lib/bridge/battle.dart`:
 | Lua module | Contract | Content |
 | --- | --- | --- |
 | `lua/src/cards.tl` | `CardApi` | The card catalog (`CardSpec` with enums, nested data and nullable fields), passives and skill effects |
-| `lua/src/formulas.tl` | — | Damage, heal and action order, as pure functions |
-| `lua/src/formulas_o1.tl`, `_o2`, `_o3` | `FormulasO1Api`, `O2Api`, `O3Api` | The same formulas bound at each safety level |
-| `lua/src/formulas_faulty.lua` | — | A buggy replacement for `formulas.lua`, for the comparison page |
+| `lua/src/formulas.tl` | `FormulasApi` | Damage, heal and action order, as pure functions |
+| `lua/src/formulas_faulty.lua` | `FormulasApi` | A buggy replacement for `formulas.lua`, for the script errors page |
 
-The three formula APIs implement one plain interface, `BattleFormulas`,
-declared once in the contract. `lib/game/formulas.dart` adapts the O1/O2
-clients (which return `LuaCallResult<T>`) to it, the O3 client implements it
-directly, and `DartFormulas` mirrors the Lua formulas in Dart. The battle
+`FormulasApi` implements a plain interface, `BattleFormulas`, declared in
+the contract. The generated `FormulasApiClient` implements it too, and
+`DartFormulas` (`lib/game/formulas.dart`) mirrors the Lua formulas in Dart.
+The battle
 (`lib/game/battle_simulator.dart`) only depends on `BattleFormulas`; random
 numbers are drawn in Dart and passed in, so a seed replays the same battle
 with every backend, which `test/game/battle_simulator_test.dart` checks.
 
-On the game page a switch selects Dart, O1, O2 or O3 for the battles, which
-can be animated or simulated instantly with their run time. The safety level
-page calls every formula once per level, with the correct or the faulty
-script, and runs a benchmark of every backend in a background isolate.
+On the game page a switch selects Dart or Lua for the battles, which can be
+animated or simulated instantly with their run time. The script errors page
+calls every formula once, with the correct or the faulty script, shows what
+each exception says, and runs a benchmark of both backends in a background
+isolate.
 
 在 macOS 上可用下面的脚本构建。它会先生成 Flutter 配置并安装 CocoaPods，
 然后依次构建 Pods 和 Runner，避开 Xcode 27 对 Flutter workspace 的兼容问题：

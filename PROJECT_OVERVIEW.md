@@ -22,7 +22,7 @@ flowchart LR
 ```
 
 `flutter_lua_bridge_codegen_annotation` 只包含 `@LuaApi`、`@DartApi`、
-`@LuaName` 和 `LuaOptimization`。`flutter_lua_bridge_codegen` 提供三个
+`@LuaName`。`flutter_lua_bridge_codegen` 提供三个
 Builder：生成 Dart part、生成 Teal 声明、把 Teal 编译成 Lua。
 `flutter_lua_bridge` 负责 `LuaRuntime`、值编解码和 Native Assets。
 
@@ -47,15 +47,11 @@ examples/flutter_lua_bridge_example/
 `dart run flutter_lua_bridge_codegen:run` 不启动 App，直接在 `LuaRuntime` 上
 运行 `lua/test` 里的入口，用来单独测试 Lua 侧。
 
-生成器支持三档安全级别：
-
-- `O1`（默认）：Lua 参数/返回值运行时类型检查，方法体用 `pcall` 捕获，
-  返回 `LuaCallResult<T>`；
-- `O2`：去掉 Lua 类型检查，只保留 `pcall` 和错误结果；
-- `O3`：直接调用，返回 `T`，未捕获错误以 `LuaBridgeException` 抛出。
-
-默认级别在 `build.yaml` 的 `optimization` 选项里配置，
-`@LuaApi(optimization: LuaOptimization.o3)` 可以按接口覆盖。
+生成的客户端只有一种调用方式：`implements` 契约接口，方法直接返回声明的
+类型，失败时抛 `LuaBridgeException`。`status` 说明出错的是哪一方；值不符合
+契约时是 `LuaTypeException`，带 `path`、`expected`、`actual`；Lua 抛出的错误
+带 Lua 的 `traceback`。生成器还为每份契约生成一个指纹常量
+（`<name>ContractFingerprint`），供业务侧判断下发的脚本是否与本版本匹配。
 
 设计细节见 [`docs/codegen-design.md`](docs/codegen-design.md)。
 

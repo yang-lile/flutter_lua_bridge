@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../game/game_demo_page.dart';
-import '../game/safety_levels_page.dart';
+import '../game/script_errors_page.dart';
 import '../l10n/app_localizations.dart';
 import 'canvas_page.dart';
 import 'contracts_page.dart';
@@ -70,13 +70,12 @@ final chapters = <Chapter>[
     summary: (l) => l.chapter4Summary,
     files: const [
       'lib/bridge/battle.dart',
-      'lib/game/safety_levels_page.dart',
-      'lua/src/formulas_o1.tl',
-      'lua/src/formulas_o2.tl',
-      'lua/src/formulas_o3.tl',
+      'lib/game/script_errors_page.dart',
+      'lib/game/formula_lab.dart',
+      'lua/src/formulas.tl',
       'lua/src/formulas_faulty.lua',
     ],
-    page: (_) => const SafetyLevelsPage(),
+    page: (_) => const ScriptErrorsPage(),
   ),
   Chapter(
     title: (l) => l.chapter5Title,

@@ -5,9 +5,9 @@ part 'battle.g.dart';
 // The contract between the card battle game and its Lua scripts.
 //
 // Card data, passives and skill effects live in `lua/src/cards.tl`; the
-// combat formulas live in `lua/src/formulas.tl`. The game runs the formulas
-// through one of three APIs that only differ in their safety level, so the
-// same battle can be played, compared and benchmarked at O1, O2 and O3.
+// combat formulas live in `lua/src/formulas.tl`, with a reference in Dart
+// behind the same interface, so the same battle can be played, compared
+// and benchmarked with both.
 
 enum DamageType {
   @LuaName('PHYSICAL')
@@ -161,7 +161,7 @@ class Fighter {
 }
 
 /// Random numbers in [0, 1) drawn by the game, so that the formulas are pure
-/// functions: the same battle gives the same result at every safety level.
+/// functions: the same battle gives the same result in Lua and in Dart.
 class Roll {
   const Roll({required this.crit, required this.variance});
 
@@ -216,8 +216,9 @@ abstract class CardApi {
   Effect? skillEffect(String cardId, Fighter target, double roll);
 }
 
-/// The combat formulas, declared once. Each API below implements this
-/// interface at one safety level; the game picks one at run time.
+/// The combat formulas, declared once as a plain interface: Lua implements
+/// it through [FormulasApi], Dart with `DartFormulas`, and the game picks
+/// one at run time.
 abstract interface class BattleFormulas {
   Damage physicalDamage(
     Fighter attacker,
@@ -239,14 +240,8 @@ abstract interface class BattleFormulas {
   List<int> actionOrder(List<Fighter> fighters);
 }
 
-/// Lua checks every argument and result, and `pcall` catches errors.
-@LuaApi(module: 'formulas_o1', optimization: LuaOptimization.o1)
-abstract class FormulasO1Api implements BattleFormulas {}
-
-/// `pcall` catches errors; no Lua type checks.
-@LuaApi(module: 'formulas_o2', optimization: LuaOptimization.o2)
-abstract class FormulasO2Api implements BattleFormulas {}
-
-/// Direct calls: errors are thrown as exceptions.
-@LuaApi(module: 'formulas_o3', optimization: LuaOptimization.o3)
-abstract class FormulasO3Api implements BattleFormulas {}
+/// The formulas in Lua (`lua/src/formulas.tl`). The generated
+/// `FormulasApiClient` implements [BattleFormulas], like the Dart reference
+/// `DartFormulas`, so the game switches between the two.
+@LuaApi(module: 'formulas')
+abstract class FormulasApi implements BattleFormulas {}

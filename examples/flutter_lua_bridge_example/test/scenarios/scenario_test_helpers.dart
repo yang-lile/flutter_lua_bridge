@@ -23,14 +23,10 @@ LuaRuntime newRuntime() {
 }
 
 void expectResult(
-  LuaCallResult<CalculationResult> result, {
+  CalculationResult actual, {
   required int value,
   required String implementation,
 }) {
-  if (result is LuaFailure<CalculationResult>) {
-    throw StateError('Lua call failed: ${result.kind} ${result.message}');
-  }
-  final actual = (result as LuaSuccess<CalculationResult>).value;
   if (actual.value != value || actual.implementation != implementation) {
     throw StateError(
       'Expected $value/$implementation, got '

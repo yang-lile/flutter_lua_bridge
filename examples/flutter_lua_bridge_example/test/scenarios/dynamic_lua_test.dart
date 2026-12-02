@@ -25,8 +25,14 @@ void main() {
         implementation: 'dynamic:affine',
       );
       expect(
-        api.calculate(input(operation: 'missing')),
-        isA<LuaFailure<CalculationResult>>(),
+        () => api.calculate(input(operation: 'missing')),
+        throwsA(
+          isA<LuaBridgeException>().having(
+            (e) => e.status,
+            'status',
+            LuaStatus.runtime,
+          ),
+        ),
       );
     } finally {
       lua.close();

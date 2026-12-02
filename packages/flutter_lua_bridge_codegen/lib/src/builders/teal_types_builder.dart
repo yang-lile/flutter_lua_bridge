@@ -23,11 +23,7 @@ class TealTypesBuilder implements Builder {
       return;
     }
     final name = options.contractName(input.path);
-    final schema = readBridgeSchema(
-      await buildStep.inputLibrary,
-      name: name,
-      optimization: options.optimization,
-    );
+    final schema = readBridgeSchema(await buildStep.inputLibrary, name: name);
     if (schema == null) return;
     await buildStep.writeAsString(
       AssetId(

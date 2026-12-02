@@ -19,7 +19,7 @@ replaces **the implementation** of a contract, never the contract itself.
 | Can change with a delivered script | Needs a new app release |
 | --- | --- |
 | The body of every `@LuaApi` method: formulas, rules, tables of data | Adding, removing or renaming a method, a parameter or a field |
-| Helper modules the implementation requires | Changing a type, or a method's safety level |
+| Helper modules the implementation requires | Changing a type |
 | Which `@DartApi` methods the script calls, among those the app registers | Adding a `@DartApi` method, or a Lua module the app does not load |
 
 ## Conditions a delivered script must meet
@@ -30,15 +30,15 @@ is what the app sees otherwise.
 | # | Condition | Why | When it fails |
 | --- | --- | --- | --- |
 | 1 | It is **Lua source text**, not bytecode. Compile Teal ahead of time and deliver the `assets/lua/<module>.lua` that `build_runner` writes | `loadModule` accepts text only: bytecode is not portable between Lua releases and is not verified by Lua | Loading throws `LuaBridgeException` "attempt to load a binary chunk" |
-| 2 | It is built from the **same contract version** the installed app was built with | The app checks the script against its own, compiled-in contract. The bridge does not version contracts for you (see [Versioning](#versioning)) | Depends on what changed: see the compatibility table below |
-| 3 | It **returns `bridge.bindXxx(implementation)`**, where `bridge = require("<contract>_bridge")` | Binding checks the table and, at `O1`/`O2`, installs the wrappers that report errors as results | A plain table loads, but every call fails with `LuaFailure`; a non-table result throws "module 'battle' must return a table" |
+| 2 | It is built from the **same contract version** the installed app was built with | The app checks the script against its own, compiled-in contract. The generator gives the contract a fingerprint, but comparing it is up to the app (see [Versioning](#versioning)) | Depends on what changed: see the compatibility table below |
+| 3 | It **returns `bridge.bindXxx(implementation)`**, where `bridge = require("<contract>_bridge")` | Binding checks, while the module loads, that the table has every contract method | A plain table with every method works too, but a missing method is then reported less precisely; a non-table result throws "module 'battle' must return a table" |
 | 4 | It **implements every method** of the interface, with the Lua names of the contract | Calls are resolved by name when the client binds | Loading throws `LuaBridgeException` "BattleApi.damage is missing". Extra methods and extra table fields are ignored |
-| 5 | Every argument it accepts and every value it returns **matches the contract types** | Types are part of the contract; a required data class field must be present | At `O1` and `O2` the call returns `LuaFailure` with `kind: type`, for example "BattleApi.run.result.a: expected integer". At `O3` it throws |
+| 5 | Every argument it accepts and every value it returns **matches the contract types** | Types are part of the contract; a required data class field must be present | The call throws `LuaTypeException` (`status: LuaStatus.type`) with the `path` of the value, for example "BattleApi.run.result.a: expected Lua integer, got String (x)" |
 | 6 | It is written for the app's **Lua release line** (5.4 unless the app chose otherwise) | Lua 5.3, 5.4 and 5.5 differ in syntax and semantics; Teal targets the configured line | Syntax errors throw at load; semantic differences show up as wrong results |
 | 7 | It uses only the **standard libraries the runtime opened** (`LuaLibrary.safe` by default: no `io`, `os`, `debug` or native modules) | The sandbox is what makes running delivered code acceptable | Loading or calling fails, for example "attempt to index a nil value (global 'io')" |
 | 8 | Every module it `require`s is **loaded by the app first** | In the app, `require` finds only modules the host provides; there is no file search path | Loading throws "module 'formulas' not found" |
-| 9 | It calls only `@DartApi` methods **this app version registers** | The Dart side is compiled into the app | The call fails at runtime (a `LuaFailure` with `kind: runtime` at `O1`/`O2`) |
-| 10 | It stays within the **memory limit** you set and **returns promptly** | Calls are synchronous on the calling isolate | Over the limit: `LuaFailure` "not enough memory". A script that never returns blocks the isolate, unless it runs in a `LuaWorker`; see [Runaway scripts](#runaway-scripts) |
+| 9 | It calls only `@DartApi` methods **this app version registers** | The Dart side is compiled into the app | The call throws `LuaBridgeException` with `status: LuaStatus.runtime` and the Lua traceback |
+| 10 | It stays within the **memory limit** you set and **returns promptly** | Calls are synchronous on the calling isolate | Over the limit: `LuaBridgeException` with `status: LuaStatus.memory`. A script that never returns blocks the isolate, unless it runs in a `LuaWorker`; see [Runaway scripts](#runaway-scripts) |
 
 Conditions 4, 5 and 8 are checked by the bridge; the others are yours to
 guarantee, mostly by building and testing the script with the same project
@@ -62,14 +62,22 @@ with the metadata the app checks before loading (next section).
 
 ## Versioning
 
-The bridge does not fingerprint contracts, so give each contract a version
-yourself and publish scripts per version:
+The generator writes a fingerprint of each contract, and the bridge never
+compares it: what to do with a script built for another contract is the
+app's decision. For `lib/bridge/battle.dart` it is in `battle.g.dart`, and as
+a comment at the top of `lua/types/battle_bridge.d.tl`:
 
 ```dart
-/// The version of lib/bridge/battle.dart. Raise it with every change to the
-/// file, and keep publishing scripts for every version still installed.
-const battleContractVersion = 1;
+const battleContractFingerprint = "ee0e677c3ce059db";
 ```
+
+It is a hash of what a Lua script sees of the contract: every interface
+with its module, the Lua names and the types of methods, data class fields
+and enum values. It changes with every change in the table below, and does
+not change when you rename something on the Dart side only (behind
+`@LuaName`), reorder declarations or edit comments. Publish each script
+with the fingerprint of the contract it was built from, and keep publishing
+scripts for every fingerprint still installed.
 
 What happens to a script built for an older contract:
 
@@ -82,8 +90,9 @@ What happens to a script built for an older contract:
 | A type changed | Calls fail with `kind: type` |
 | A `@DartApi` method added | Works |
 
-Raising the version on every change is simpler than reasoning about each
-case, and it is what the loading flow below checks.
+Requiring the same fingerprint is simpler than reasoning about each case,
+and it is what the loading flow below checks. It is also stricter than
+needed: the changes marked "Works" above change the fingerprint too.
 
 ## A loading flow that cannot break the app
 
@@ -128,7 +137,7 @@ class BattleService {
   /// Type errors show up per call, not at load: call once before use.
   void _selfTest() {
     const probe = Fighter(name: 'probe', attack: 5, defense: 1, affinity: Affinity.fire);
-    damage(probe, probe); // throws on LuaFailure
+    damage(probe, probe); // throws LuaBridgeException
   }
 
   // damage() and dispose() as in the guide.
@@ -147,7 +156,7 @@ class BattleScripts {
     final release = await fetchRelease(); // your server: metadata and sources
 
     // 1. Is it meant for this app? Same contract, same Lua line.
-    if (release.contract != battleContractVersion) return;
+    if (release.contract != battleContractFingerprint) return;
     if (!LuaRuntime.luaRelease.startsWith('Lua ${release.luaLine}')) return;
 
     // 2. Is it really yours? A loaded script runs inside the app.
@@ -207,15 +216,29 @@ time limit of its own. What exists:
 
 The practical rule for delivered business logic: test it with the same
 project before publishing (conditions 2 and 6), keep loops bounded by the
-input, and keep `O1`.
+input, and catch `LuaBridgeException` where the app calls it.
 
-## Choosing the safety level for delivered code
+## Failures of delivered code
 
-Use `O1` (the default) for any interface whose implementation can be
-delivered. It validates every argument and result in Lua and turns every
-error into a `LuaFailure`. `O2` keeps the error handling but checks only
-results, in Dart. `O3` lets a broken script throw into your Dart code, so
-keep it for interfaces whose Lua ships only inside the app.
+A delivered script can fail in ways the bundled one never did, so decide at
+each call site what the app does then. Every failure is a
+`LuaBridgeException`; nothing a script does crashes the process.
+
+```dart
+int damage(Fighter attacker, Fighter defender) {
+  try {
+    return _battle.damage(attacker, defender);
+  } on LuaBridgeException catch (error) {
+    // status: runtime (traceback), type (LuaTypeException.path), host, ...
+    reportScriptFailure(release, error);
+    return fallbackDamage(attacker, defender);
+  }
+}
+```
+
+Every value a script returns is checked against the contract when Dart
+decodes it, so a wrong type is a `LuaTypeException` at the call that
+returned it, never a wrong value further on in the app.
 
 ## Store policies
 

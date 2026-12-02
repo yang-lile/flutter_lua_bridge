@@ -369,12 +369,8 @@ void main() {
       const battle.Fighter(attack: 100, defense: 20),
       const battle.Fighter(attack: 80, defense: 30),
     );
-    expect(
-      result,
-      isA<LuaSuccess<battle.DamageResult>>()
-          .having((r) => r.value.damage, 'damage', 75)
-          .having((r) => r.value.critical, 'critical', isFalse),
-    );
+    expect(result.damage, 75);
+    expect(result.critical, isFalse);
     expect(host.messages, ['calculated damage 70']);
   });
 }

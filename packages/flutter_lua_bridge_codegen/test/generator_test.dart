@@ -12,18 +12,14 @@ const _import =
 /// all of them are resolved together in `setUpAll`: one analysis context for
 /// the whole file instead of one per case.
 class Case {
-  Case(this.libraries, this.optimizations);
+  Case(this.libraries);
 
   /// Library name to content; the contract is the library `contract`.
   final Map<String, String> libraries;
-  final List<BridgeOptimization> optimizations;
-  final _outcomes = <BridgeOptimization, Object?>{};
+  Object? _outcome;
 
-  Future<BridgeSchema?> schema([
-    BridgeOptimization optimization = BridgeOptimization.o1,
-  ]) {
-    assert(_outcomes.containsKey(optimization), 'level not requested');
-    final outcome = _outcomes[optimization];
+  Future<BridgeSchema?> schema() {
+    final outcome = _outcome;
     return outcome is InvalidGenerationSource
         ? Future.error(outcome)
         : Future.value(outcome as BridgeSchema?);
@@ -32,11 +28,8 @@ class Case {
 
 final _cases = <Case>[];
 
-Case read(
-  Map<String, String> sources, {
-  List<BridgeOptimization> optimizations = const [BridgeOptimization.o1],
-}) {
-  final contract = Case(sources, optimizations);
+Case read(Map<String, String> sources) {
+  final contract = Case(sources);
   _cases.add(contract);
   return contract;
 }
@@ -45,10 +38,9 @@ Case parse(
   String methods, {
   String data = '',
   String annotation = "@LuaApi(module: 'test')",
-  List<BridgeOptimization> optimizations = const [BridgeOptimization.o1],
 }) => read({
   'contract': '$data\n$annotation\nabstract class TestApi { $methods }',
-}, optimizations: optimizations);
+});
 
 Future<void> _resolveAll() => resolveSources(
   {
@@ -61,16 +53,10 @@ Future<void> _resolveAll() => resolveSources(
       final library = await resolver.libraryFor(
         AssetId('a', 'lib/c$index/contract.dart'),
       );
-      for (final level in contract.optimizations) {
-        try {
-          contract._outcomes[level] = readBridgeSchema(
-            library,
-            name: 'contract',
-            optimization: level,
-          );
-        } on InvalidGenerationSource catch (error) {
-          contract._outcomes[level] = error;
-        }
+      try {
+        contract._outcome = readBridgeSchema(library, name: 'contract');
+      } on InvalidGenerationSource catch (error) {
+        contract._outcome = error;
       }
     }
   },
@@ -96,69 +82,62 @@ void main() {
     expect(await plain.schema(), isNull);
   });
 
-  final levels = parse(
-    'int add(int value);',
-    optimizations: BridgeOptimization.values,
-  );
-  final structured = parse('List<int> values();');
-  test('emits the requested safety level', () async {
-    Future<BridgeSchema> schema(BridgeOptimization level) async =>
-        (await levels.schema(level))!;
-    final o1 = await schema(BridgeOptimization.o1);
-    expect(emitLua(o1), contains('runtime type checks + pcall'));
-    expect(emitLua(o1), contains('_check_int'));
-    expect(emitLua(o1), contains('select("#", ...)'));
-    expect(emitLua(o1), contains('__mode = "k"'));
-    expect(emitDart(o1), contains('LuaCallResult<int> add(int value)'));
-    expect(emitDart(o1), isNot(contains('implements TestApi')));
-    expect(
-      emitLua((await structured.schema())!),
-      contains('maximum nesting depth exceeded'),
-    );
-    final o2 = await schema(BridgeOptimization.o2);
-    expect(emitLua(o2), contains('pcall'));
-    expect(emitLua(o2), isNot(contains('_check_int')));
-    expect(emitDart(o2), contains('LuaCallResult<int> add(int value)'));
-    final o3 = await schema(BridgeOptimization.o3);
-    expect(emitLua(o3), isNot(contains('pcall')));
-    expect(emitLua(o3), isNot(contains('status =')));
-    expect(emitDart(o3), contains('implements TestApi'));
-    expect(emitDart(o3), contains('int add(int value)'));
-    expect(emitDart(o3), isNot(contains('LuaCallResult')));
-  });
-
-  final mixed = read(
-    {
-      'contract': '''
-@LuaApi(module: 'a', optimization: LuaOptimization.o3)
-abstract class Fast { int get_(); }
-@LuaApi(module: 'b')
-abstract class Safe { int get_(); }
-''',
-    },
-    optimizations: [BridgeOptimization.o2],
-  );
-  test('an interface can choose its own safety level', () async {
-    final schema = (await mixed.schema(BridgeOptimization.o2))!;
-    expect(schema.apis.map((api) => api.optimization), [
-      BridgeOptimization.o3,
-      BridgeOptimization.o2,
-    ]);
-    final lua = emitLua(schema);
-    expect(lua, contains('_wrap_Safe_get_'));
-    expect(lua, isNot(contains('_wrap_Fast_get_')));
-    expect(lua, isNot(contains('_check_int')));
-  });
-
-  test('generated artifacts carry no contract fingerprint', () async {
+  test('the client implements the interface and throws', () async {
     final schema = (await add.schema())!;
-    for (final artifact in [
+    final dart = emitDart(schema);
+    expect(dart, contains('class TestApiClient implements TestApi'));
+    expect(dart, contains('int add(int value)'));
+    expect(
+      dart,
+      contains('// ignore_for_file: invalid_use_of_internal_member'),
+    );
+    // The Lua glue only checks that the implementation is complete: errors
+    // and types are handled by the runtime and by the Dart codecs.
+    final lua = emitLua(schema);
+    expect(lua, contains('"TestApi.add is missing"'));
+    expect(lua, isNot(contains('pcall')));
+    expect(lua, isNot(contains('status =')));
+  });
+
+  final renamedDart = parse('@LuaName("add") int plus(int value);');
+  final later = parse('Future<int> add(int value);');
+  final wider = parse('int add(int value, int bonus);');
+  final other = parse(
+    'int add(int value);',
+    annotation: "@LuaApi(module: 'other')",
+  );
+  test('the fingerprint follows what a Lua script sees', () async {
+    final schema = (await add.schema())!;
+    final fingerprint = schema.fingerprint;
+    expect(fingerprint, matches(RegExp(r'^[0-9a-f]{16}$')));
+    expect(schema.fingerprintConstant, 'contractContractFingerprint');
+    expect(
       emitDart(schema),
-      emitLua(schema),
-      emitTeal(schema),
-    ]) {
-      expect(artifact, isNot(contains('__flb_contract')));
-    }
+      contains('const contractContractFingerprint = "$fingerprint";'),
+    );
+    expect(emitTeal(schema), contains('-- Contract fingerprint: $fingerprint'));
+    // It is a value for the application to compare. The runtime does not
+    // check it, so the Lua glue does not carry it.
+    expect(emitLua(schema), isNot(contains(fingerprint)));
+
+    // Dart-only changes keep it.
+    expect((await renamedDart.schema())!.fingerprint, fingerprint);
+    expect((await later.schema())!.fingerprint, fingerprint);
+    // Changes a script can see do not.
+    expect((await wider.schema())!.fingerprint, isNot(fingerprint));
+    expect((await other.schema())!.fingerprint, isNot(fingerprint));
+  });
+
+  test('the fingerprint constant is named after the contract', () {
+    String constant(String name) => BridgeSchema(
+      name: name,
+      apis: const [],
+      data: const [],
+      enums: const [],
+    ).fingerprintConstant;
+    expect(constant('battle'), 'battleContractFingerprint');
+    expect(constant('basic_api'), 'basicApiContractFingerprint');
+    expect(constant('game.battle'), 'gameBattleContractFingerprint');
   });
 
   final crossLibrary = read({
@@ -232,7 +211,7 @@ class Score {
     expect(methods['wait']!.result.name, 'void');
     expect(methods['now']!.isAsync, isFalse);
     final dart = emitDart(schema);
-    expect(dart, contains('Future<LuaCallResult<int>> later(int value) async'));
+    expect(dart, contains('Future<int> later(int value) async'));
     expect(dart, contains('_binding.callAsync("later"'));
     // Lua sees plain functions.
     expect(emitTeal(schema), contains('later: function(integer): integer'));
@@ -259,7 +238,7 @@ abstract interface class Base { int add(int value); }
 abstract interface class Shared implements Base {
   @LuaName('sub_one') int subOne(int value);
 }
-@LuaApi(module: 'fast', optimization: LuaOptimization.o3)
+@LuaApi(module: 'fast')
 abstract class FastApi implements Shared {}
 @LuaApi(module: 'safe')
 abstract class SafeApi implements Shared { void reset(); }
@@ -284,7 +263,7 @@ abstract class HostApi implements Base {}
     expect(dart, contains('class FastApiClient implements FastApi'));
     expect(dart, contains('int subOne(int value)'));
     expect(emitTeal(schema), contains('sub_one: function(integer): integer'));
-    expect(emitLua(schema), contains('_wrap_SafeApi_add'));
+    expect(emitLua(schema), contains('"SafeApi.add is missing"'));
   });
 
   final invalidInterfaces = {

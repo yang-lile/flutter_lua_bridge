@@ -63,13 +63,8 @@ void _unique(Iterable<String> names, String description, Element element) {
 /// Reads the bridge contract declared by [library].
 ///
 /// Returns null when the library declares no `@LuaApi` or `@DartApi`.
-/// [name] names the contract (see [BridgeSchema.name]); [optimization] applies
-/// to every `@LuaApi` that does not choose its own.
-BridgeSchema? readBridgeSchema(
-  LibraryElement library, {
-  required String name,
-  BridgeOptimization optimization = BridgeOptimization.o1,
-}) {
+/// [name] names the contract (see [BridgeSchema.name]).
+BridgeSchema? readBridgeSchema(LibraryElement library, {required String name}) {
   final apiClasses = [
     for (final element in library.classes)
       if (_luaApi.hasAnnotationOfExact(element) ||
@@ -77,13 +72,12 @@ BridgeSchema? readBridgeSchema(
         element,
   ];
   if (apiClasses.isEmpty) return null;
-  return _Reader(name, optimization).read(apiClasses);
+  return _Reader(name).read(apiClasses);
 }
 
 class _Reader {
-  _Reader(this.name, this.optimization);
+  _Reader(this.name);
   final String name;
-  final BridgeOptimization optimization;
 
   final _apiElements = <Element>{};
   final _elements = <String, Element>{};
@@ -119,12 +113,6 @@ class _Reader {
     final module = annotation.getField('module')!.toStringValue()!;
     if (!_modulePattern.hasMatch(module)) {
       _fail('Invalid module name $module', element);
-    }
-    var level = optimization;
-    final override = lua?.getField('optimization');
-    if (override != null && !override.isNull) {
-      level =
-          BridgeOptimization.values[override.getField('index')!.toIntValue()!];
     }
     final methods = <BridgeMethod>[];
     final seen = <String>{};
@@ -182,19 +170,13 @@ class _Reader {
     if (methods.isEmpty) {
       _fail('API interfaces must declare at least one method', element);
     }
-    return BridgeApi(
-      apiName,
-      module,
-      lua != null,
-      methods,
-      optimization: level,
-    );
+    return BridgeApi(apiName, module, lua != null, methods);
   }
 
   /// Rejects generics, `extends`, mixins and members other than abstract
   /// instance methods, in [element] and in every interface it implements.
   /// An API may implement plain abstract interfaces (for example one
-  /// interface shared by several APIs that differ in their optimization);
+  /// interface that Dart code implements as well);
   /// their methods become methods of the API.
   void _checkInterface(ClassElement element, String apiName) {
     if (element.typeParameters.isNotEmpty ||

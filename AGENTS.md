@@ -112,20 +112,25 @@ a separate generator CLI.
   library. Update it together with any change to the contract rules,
   generated API names, commands or file layout.
 
-## Generated safety levels
+## Generated calls and failures
 
-- `O1` is the default: generated Lua validates supported values, checks arity,
-  bounds validation depth, and wraps method execution with `pcall`; Dart sees
-  `LuaSuccess` or `LuaFailure`.
-- `O2` keeps the result envelope and `pcall`, but omits generated Lua type
-  validators.
-- `O3` keeps the direct call path and propagates uncaught Lua failures as
-  `LuaBridgeException`.
+- A generated client `implements` its contract interface. A method returns
+  the declared type (`T` or `Future<T>`); there are no safety levels and no
+  result envelope.
+- Every failure is a `LuaBridgeException`, and `status` says who has to
+  change something (the table on `LuaStatus`). A value that breaks the
+  contract is a `LuaTypeException` with `path`, `expected` and `actual`; an
+  error raised by Lua carries the Lua `traceback`.
+- The generated Lua glue only asserts that a bound table has every method.
+  Values are checked once, by the Dart codecs. Do not add validators or
+  `pcall` to the glue: the C shim already protects every call, and a `pcall`
+  in Lua loses the traceback.
 
-Any generator change must test all three levels. Include both a successful call
-and an error path (`test/levels_test.dart`). The bridge does not version or
-fingerprint contracts: keeping the shipped Lua in step with the Dart code is
-the application's concern.
+Any generator change must test a successful call and the error paths
+(`test/failures_test.dart`). The generator writes a fingerprint of each
+contract (`<name>ContractFingerprint`), but the bridge never compares it:
+keeping the shipped Lua in step with the Dart code is the application's
+concern.
 
 ## Required checks
 

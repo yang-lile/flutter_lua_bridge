@@ -10,12 +10,44 @@ For `@LuaApi(module: 'battle') abstract class BattleApi` the part file contains
 
 - `BattleApiClient(runtime: lua)` binds a module that is already loaded.
 - `BattleApiClient.load(runtime: lua, source: text)` loads the module first.
-- At `O1` and `O2` every method returns `LuaCallResult<T>`. At `O3` the client
-  `implements BattleApi`, returns `T` and throws `LuaBridgeException`.
+- The client `implements BattleApi`: every method returns the declared type
+  and throws `LuaBridgeException` when the call fails (next section).
+
+It also contains `const battleContractFingerprint`, named after the contract
+file: a hash of what a Lua script sees of the contract (modules, Lua names
+and types). The bridge never compares it; see
+[Versioning](dynamic-lua.md#versioning) for its use.
 
 For `@DartApi(module: 'host') abstract class HostApi` it contains
 `registerHostApi(HostApi? api, {required LuaRuntime runtime})`; pass `null` to
 unregister. Lua obtains the implementation with `bridge.getHostApi()`.
+
+## Failures
+
+Every failure is a `LuaBridgeException`. Its `status` says who has to change
+something:
+
+| `status` | Meaning | Read |
+| --- | --- | --- |
+| `syntax`, `runtime`, `handler` | The Lua script is wrong | `message` and `traceback`, the Lua call stack |
+| `type` | A value does not match the contract; the exception is a `LuaTypeException` | `path` (`BattleApi.damage.result.amount`), `expected`, `actual` |
+| `host` | A Dart function that Lua called threw | `cause`, `causeStackTrace` |
+| `memory`, `interrupted` | A limit the application set was reached | the limit |
+| `argument`, `bridge` | The Dart code that calls the bridge is wrong | `message` |
+
+```dart
+try {
+  return battle.damage(attacker, defender);
+} on LuaTypeException catch (error) {
+  log('${error.path}: expected ${error.expected}, got ${error.actual}');
+} on LuaBridgeException catch (error) {
+  log('${error.status.name}: ${error.message}\n${error.traceback}');
+}
+```
+
+`toString()` starts with `LuaBridgeException (<status>):` and includes the
+traceback. Loading a module throws the same exceptions: a syntax error, an
+error raised while the module runs, or "BattleApi.damage is missing".
 
 ## Contract rules
 
@@ -27,21 +59,22 @@ Unsupported contracts fail the build with a message that points at the
 declaration.
 
 An API may implement plain abstract interfaces and inherits their methods.
-This declares an interface once and binds it at several safety levels:
+The generated client implements them too, so the code that uses the API can
+depend on the plain interface, and a Dart implementation can stand in for
+the Lua one:
 
 ```dart
 abstract interface class BattleFormulas {
   Damage physicalDamage(Fighter attacker, Fighter defender, double multiplier, Roll roll);
 }
 
-@LuaApi(module: 'formulas_o1', optimization: LuaOptimization.o1)
-abstract class FormulasO1Api implements BattleFormulas {}
+@LuaApi(module: 'formulas')
+abstract class FormulasApi implements BattleFormulas {}
 
-@LuaApi(module: 'formulas_o3', optimization: LuaOptimization.o3)
-abstract class FormulasO3Api implements BattleFormulas {}
+class DartFormulas implements BattleFormulas { ... }  // same interface, no Lua
 ```
 
-The O3 client then also implements `BattleFormulas`. Interfaces must be
+Interfaces must be
 abstract, without type arguments, `@LuaApi`/`@DartApi` annotations or members
 other than abstract instance methods; `extends` and mixins are rejected.
 
@@ -71,18 +104,16 @@ end,
 ```
 
 ```dart
-switch (await quests.complete('q1')) {        // Future<LuaCallResult<Reward>>
-  case LuaSuccess(:final value): ...
-  case LuaFailure(:final message): ...
-}
+final reward = await quests.complete('q1');   // Future<Reward>
 ```
 
 - An asynchronous `@DartApi` method is an ordinary `async` Dart method. While
   its future is pending, the Lua call that is waiting for it is paused; a
-  failed future raises an error at that call, which the safety level reports
-  as usual (`LuaFailure` at `O1`/`O2`, an exception at `O3`).
-- An asynchronous `@LuaApi` method returns `Future<LuaCallResult<T>>` at
-  `O1`/`O2` and `Future<T>` at `O3`. Only these methods can wait: a
+  failed future raises an error at that call. If Lua does not catch it, the
+  Dart call that started the Lua code throws `LuaBridgeException` with
+  `status: LuaStatus.host` and the original error in `cause`.
+- An asynchronous `@LuaApi` method returns `Future<T>`, which completes
+  with the same exceptions. Only these methods can wait: a
   synchronous one whose Lua calls an asynchronous Dart method fails with
   "a Future to Lua code that Dart runs synchronously", so declare every
   method that may wait as returning a `Future`.
@@ -100,11 +131,6 @@ switch (await quests.complete('q1')) {        // Future<LuaCallResult<Reward>>
 - `Future` is accepted only as a method's result; `Future?`, nested futures,
   `FutureOr` and `Stream` are rejected.
 
-Binding wraps the functions of the Lua table in place, so a table can be bound
-to one API only. Binding it again to another API fails with
-"already bound as ..."; give each binding its own table, for example
-`bridge.bindFormulasO1Api({ physicalDamage = formulas.physicalDamage })`.
-
 ## Options
 
 ```yaml
@@ -117,7 +143,6 @@ targets:
           types: lua/types
           sources: lua/src
           output: assets/lua
-          optimization: O1
       flutter_lua_bridge_codegen:teal_types:
         options: *flb
       flutter_lua_bridge_codegen:teal:

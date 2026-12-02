@@ -62,11 +62,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chapter3Smallest => 'The smallest contract: BasicApi.run()';
 
   @override
-  String get chapter4Title => 'Safety levels O1 / O2 / O3';
+  String get chapter4Title => 'When a script fails';
 
   @override
   String get chapter4Summary =>
-      'What each level checks, how it reports a wrong result, and what it costs';
+      'What the exception says about a wrong result and a runtime error, and what a call costs';
 
   @override
   String get chapter5Title => 'A background isolate: LuaWorker';
@@ -138,7 +138,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gameDemoSubtitle =>
-      'Typed Lua cards and formulas, switchable between O1/O2/O3';
+      'Typed Lua cards and formulas, switchable with a Dart reference';
 
   @override
   String get gameDemo => 'Game Demo';
@@ -467,8 +467,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formulaBackend => 'Formula backend';
 
   @override
-  String get formulaBackendHint =>
-      'The same Lua formulas bound at three safety levels, or the Dart reference';
+  String get formulaBackendHint => 'The formulas in Lua, or the Dart reference';
 
   @override
   String get animateBattle => 'Animate the battle';
@@ -488,11 +487,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get safetyLevels => 'Safety levels';
+  String get scriptErrors => 'When a script fails';
 
   @override
-  String get safetyLevelsSubtitle =>
-      'What O1, O2 and O3 do with a bug, and what they cost';
+  String get scriptErrorsSubtitle =>
+      'What the bridge reports for a bug, and what a call costs';
 
   @override
   String get scriptLabel => 'Lua script';
@@ -515,7 +514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get benchmarkHint =>
-      'Runs in a background isolate with its own LuaRuntime; formula calls in µs, full battles in ms (they include the O1 card API calls)';
+      'Runs in a background isolate with its own LuaRuntime; formula calls in µs, full battles in ms (they include the card API calls)';
 
   @override
   String get runBenchmark => 'Run benchmark';
@@ -629,14 +628,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reference implementation in Dart, without Lua';
 
   @override
-  String get backendO1Description =>
-      'Strict type checks + pcall, returns LuaCallResult';
-
-  @override
-  String get backendO2Description => 'pcall only, returns LuaCallResult';
-
-  @override
-  String get backendO3Description => 'Direct call, errors are thrown';
+  String get backendLuaDescription =>
+      'lua/src/formulas.tl through the generated client; a failure throws LuaBridgeException';
 
   @override
   String get listSeparator => ', ';

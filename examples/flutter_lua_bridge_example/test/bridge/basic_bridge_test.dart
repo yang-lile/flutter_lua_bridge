@@ -10,9 +10,7 @@ void main() {
 
   group('BasicApi', () {
     test('should return valid Lua version and random values', () async {
-      final result = await runBasic();
-      expect(result, isA<LuaSuccess<RandomResult>>());
-      final value = (result as LuaSuccess<RandomResult>).value;
+      final RandomResult value = await runBasic();
 
       // Lua reports the release it runs on (e.g. 504 for Lua 5.4)
       expect(value.luaVersion, LuaRuntime.luaVersion);

@@ -1,7 +1,7 @@
 -- A deliberately broken replacement for formulas.lua, loaded under the same
--- module name by the safety level page and the tests. It shows what each
--- level does with a script that has a bug: plain Lua, so that Teal does not
--- reject the bugs at build time.
+-- module name by the script errors page and the tests. It shows what the
+-- bridge reports for a script that has a bug: plain Lua, so that Teal does
+-- not reject the bugs at build time.
 local formulas = {}
 
 -- Wrong result type: the amount is a string.

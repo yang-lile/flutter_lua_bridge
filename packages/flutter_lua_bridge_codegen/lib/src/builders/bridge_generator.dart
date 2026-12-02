@@ -16,7 +16,6 @@ class BridgeGenerator extends Generator {
     final schema = readBridgeSchema(
       library.element,
       name: options.contractName(buildStep.inputId.path),
-      optimization: options.optimization,
     );
     return schema == null ? null : emitDart(schema);
   }

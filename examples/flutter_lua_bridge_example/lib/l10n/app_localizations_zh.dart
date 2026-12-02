@@ -59,10 +59,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chapter3Smallest => '最小的契约：BasicApi.run()';
 
   @override
-  String get chapter4Title => '安全级别 O1 / O2 / O3';
+  String get chapter4Title => '脚本出错时';
 
   @override
-  String get chapter4Summary => '每一级检查什么、怎样报告错误的结果、各自的开销';
+  String get chapter4Summary => '结果类型不对、运行出错时异常里有什么，以及一次调用的开销';
 
   @override
   String get chapter5Title => '后台 isolate：LuaWorker';
@@ -129,7 +129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get randomValueB => 'Random value B';
 
   @override
-  String get gameDemoSubtitle => 'Lua 卡牌与公式经类型化接口互操作，可切换 O1/O2/O3';
+  String get gameDemoSubtitle => 'Lua 卡牌与公式经类型化接口互操作，可切换到 Dart 参考实现';
 
   @override
   String get gameDemo => '游戏Demo';
@@ -457,7 +457,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get formulaBackend => '公式实现';
 
   @override
-  String get formulaBackendHint => '同一份 Lua 公式的三档绑定，或 Dart 参考实现';
+  String get formulaBackendHint => 'Lua 公式，或 Dart 参考实现';
 
   @override
   String get animateBattle => '播放战斗动画';
@@ -476,10 +476,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get safetyLevels => '安全级别对比';
+  String get scriptErrors => '脚本出错时';
 
   @override
-  String get safetyLevelsSubtitle => 'O1、O2、O3 如何处理脚本错误，以及各自的开销';
+  String get scriptErrorsSubtitle => '脚本有缺陷时桥接报告什么，以及一次调用的开销';
 
   @override
   String get scriptLabel => 'Lua 脚本';
@@ -502,7 +502,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get benchmarkHint =>
-      '在后台 isolate 中用独立的 LuaRuntime 运行；公式调用单位 µs，整场战斗单位 ms（含 O1 卡牌接口调用）';
+      '在后台 isolate 中用独立的 LuaRuntime 运行；公式调用单位 µs，整场战斗单位 ms（含卡牌接口调用）';
 
   @override
   String get runBenchmark => '运行基准';
@@ -613,13 +613,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backendDartDescription => '纯 Dart 参考实现，不经过 Lua';
 
   @override
-  String get backendO1Description => '严格类型检查 + pcall，返回 LuaCallResult';
-
-  @override
-  String get backendO2Description => '仅 pcall，返回 LuaCallResult';
-
-  @override
-  String get backendO3Description => '直接调用，错误抛出异常';
+  String get backendLuaDescription =>
+      '通过生成的客户端调用 lua/src/formulas.tl，出错时抛 LuaBridgeException';
 
   @override
   String get listSeparator => '、';

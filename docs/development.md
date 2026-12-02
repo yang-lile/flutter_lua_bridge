@@ -75,7 +75,7 @@ Open the repository root. `.vscode/launch.json` (Run and Debug, F5) has:
 | Configuration | What it starts |
 | --- | --- |
 | Example app | `examples/flutter_lua_bridge_example` on the device picked in the status bar, after regenerating its Lua with `tool/generate_example.sh` |
-| Example app (profile, for the benchmark) | The same in profile mode, for meaningful numbers on the safety level page |
+| Example app (profile, for the benchmark) | The same in profile mode, for meaningful numbers on the script errors page |
 | Lua: run current file | The open `.tl`/`.lua` entry without an app |
 
 `.vscode/settings.json` points the Dart extension at the SDK that fvm links

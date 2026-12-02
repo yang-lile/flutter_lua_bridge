@@ -1,4 +1,4 @@
-// 对比三档安全级别：同一组调用在 O1/O2/O3 下的结果，以及性能基准。
+// 脚本出错时桥接报告什么，以及 Lua 公式相对 Dart 参考实现的开销。
 import 'dart:isolate';
 
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
@@ -39,17 +39,20 @@ const _defender = Fighter(
 
 const _roll = Roll(crit: 0.5, variance: 0.5);
 
-/// 一次调用在某一档下的结果
+/// 一次调用的结果
 class CallOutcome {
-  const CallOutcome(this.method, this.ok, this.text);
+  const CallOutcome(this.method, this.ok, this.text, [this.detail = '']);
 
   final String method;
 
   /// 调用是否成功拿到值
   final bool ok;
 
-  /// 返回值、LuaFailure 或异常的描述
+  /// 返回值，或异常的类别和消息
   final String text;
+
+  /// 失败时的 Lua 调用栈；类型错误发生在 Dart 解码时，没有调用栈
+  final String detail;
 }
 
 String _describe(Object? value) => switch (value) {
@@ -58,81 +61,45 @@ String _describe(Object? value) => switch (value) {
   _ => '$value',
 };
 
-CallOutcome _envelope<T>(String method, LuaCallResult<T> Function() call) {
-  try {
-    return switch (call()) {
-      LuaSuccess(:final value) => CallOutcome(
-        method,
-        true,
-        'LuaSuccess(${_describe(value)})',
-      ),
-      LuaFailure(:final kind, :final message) => CallOutcome(
-        method,
-        false,
-        'LuaFailure(${kind.name}): $message',
-      ),
-    };
-  } on Exception catch (error) {
-    return CallOutcome(method, false, 'throws $error');
-  }
-}
-
-CallOutcome _direct(String method, Object? Function() call) {
+CallOutcome _call(String method, Object? Function() call) {
   try {
     return CallOutcome(method, true, _describe(call()));
-  } on LuaBridgeException catch (error) {
+  } on LuaTypeException catch (error) {
+    // 结果与契约不符：path 指出是哪个值。
     return CallOutcome(
       method,
       false,
-      'throws ${error.runtimeType}: ${error.message}',
+      'LuaTypeException (${error.status.name})\n'
+      'path: ${error.path}\n'
+      'expected: ${error.expected}\n'
+      'actual: ${error.actual}',
+    );
+  } on LuaBridgeException catch (error) {
+    // 脚本运行出错：traceback 指出是哪一行。
+    return CallOutcome(
+      method,
+      false,
+      'LuaBridgeException (${error.status.name})\n${error.message}',
+      error.traceback,
     );
   }
 }
 
-/// 用同一组参数调用三档绑定的每个方法，返回每档的结果。
-Map<FormulaBackend, List<CallOutcome>> probeLevels(GameScripts scripts) {
-  final fighters = [_attacker, _defender];
-  final o1 = scripts.o1;
-  final o2 = scripts.o2;
-  final o3 = scripts.o3;
-  return {
-    FormulaBackend.o1: [
-      _envelope(
-        'physicalDamage',
-        () => o1.physicalDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _envelope(
-        'magicDamage',
-        () => o1.magicDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _envelope('heal', () => o1.heal(_attacker, 150)),
-      _envelope('actionOrder', () => o1.actionOrder(fighters)),
-    ],
-    FormulaBackend.o2: [
-      _envelope(
-        'physicalDamage',
-        () => o2.physicalDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _envelope(
-        'magicDamage',
-        () => o2.magicDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _envelope('heal', () => o2.heal(_attacker, 150)),
-      _envelope('actionOrder', () => o2.actionOrder(fighters)),
-    ],
-    FormulaBackend.o3: [
-      _direct(
-        'physicalDamage',
-        () => o3.physicalDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _direct(
-        'magicDamage',
-        () => o3.magicDamage(_attacker, _defender, 1.0, _roll),
-      ),
-      _direct('heal', () => o3.heal(_attacker, 150)),
-      _direct('actionOrder', () => o3.actionOrder(fighters)),
-    ],
-  };
+/// 用同一组参数把 Lua 公式的每个方法调用一次。
+List<CallOutcome> probeFormulas(GameScripts scripts) {
+  final formulas = scripts.lua;
+  return [
+    _call(
+      'physicalDamage',
+      () => formulas.physicalDamage(_attacker, _defender, 1.0, _roll),
+    ),
+    _call(
+      'magicDamage',
+      () => formulas.magicDamage(_attacker, _defender, 1.0, _roll),
+    ),
+    _call('heal', () => formulas.heal(_attacker, 150)),
+    _call('actionOrder', () => formulas.actionOrder([_attacker, _defender])),
+  ];
 }
 
 /// 一种实现的基准结果，单位微秒

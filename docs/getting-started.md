@@ -243,9 +243,8 @@ the build with its file, line and column, and no Lua is written.
 - `bridge.getHostApi()` returns the Dart implementation of `HostApi` that
   the app registers in step 7.
 - `return bridge.bindBattleApi(implementation)` is required. It checks that
-  every contract method is present, and at the default safety level it wraps
-  each one to validate arguments and results and catch errors. A module that
-  returns its table without binding it cannot be called from Dart.
+  every contract method is present when the module loads, so a missing one
+  is reported by name ("BattleApi.damage is missing") before any call.
 
 **Why Teal:** it checks the implementation against the contract before the
 app runs. Plain Lua works too: name the file `lua/src/battle.lua` and it is
@@ -336,16 +335,11 @@ class BattleService {
   final LuaRuntime _lua;
   final BattleApiClient _battle;
 
-  int damage(Fighter attacker, Fighter defender) {
-    switch (_battle.damage(attacker, defender)) {
-      case LuaSuccess(:final value):
-        return value;
-      case LuaFailure(:final kind, :final message):
-        // kind: type (a value broke the contract), runtime (the Lua code
-        // raised an error) or protocol (the module did not answer as bound).
-        throw StateError('battle.damage failed ($kind): $message');
-    }
-  }
+  /// Throws [LuaBridgeException] when the script fails. `status` says why:
+  /// `runtime` (the Lua code raised an error; see `traceback`), `type` (a
+  /// value broke the contract; see `path`), `host` (AppHost threw).
+  int damage(Fighter attacker, Fighter defender) =>
+      _battle.damage(attacker, defender);
 
   void dispose() => _lua.close();
 }
@@ -362,9 +356,11 @@ class BattleService {
 3. `BattleApiClient.load` loads the glue module, runs `battle.lua` as the
    module `battle`, checks that every contract method is there, and returns
    the client.
-4. Every call is synchronous. At the default safety level (`O1`) it returns
-   `LuaCallResult<int>`: `LuaSuccess` with the value, or `LuaFailure` with a
-   `kind` and a `message`. A Lua bug never crashes the app.
+4. Every call is synchronous and returns the declared type; the client
+   `implements BattleApi`. A Lua bug never crashes the process: the call
+   throws a `LuaBridgeException` with a `status`, a `message` and the Lua
+   `traceback`. Catch it where the app can do something about it, like any
+   other exception.
 5. `close()` frees the Lua state. Every client of that runtime fails with a
    `StateError` afterwards.
 
@@ -396,20 +392,17 @@ Keep `dart run build_runner watch` running, then:
 | Business logic in `lua/src/` | Save; run `flutter_lua_bridge_codegen:run`; hot restart the app | `watch` recompiles the asset; the asset is read when the runtime loads it, which a hot restart repeats and a hot reload does not |
 | The contract | Save; fix the Teal type errors the build reports; fix the Dart compile errors in your `HostApi` implementation and call sites | Both sides are regenerated from the contract, so every place that no longer matches is reported at build time |
 | A helper module used by several implementations (`require("formulas")`) | Load it with `runtime.loadModule('formulas', source: ...)` before the modules that require it | In the app, `require` only finds modules the app has loaded |
-| Performance of a hot path | Raise its safety level, see below | Type checks and `pcall` cost time on every call |
 
-**Safety levels** choose how much each call checks:
+**When a call fails** it throws a `LuaBridgeException`. Start with `status`:
 
-| Level | Lua checks argument and result types | Errors are caught | Dart gets |
-| --- | --- | --- | --- |
-| `O1` (default) | yes | yes | `LuaCallResult<T>` |
-| `O2` | no (results are still decoded and checked in Dart) | yes | `LuaCallResult<T>` |
-| `O3` | no | no | `T`; failures throw `LuaBridgeException` |
+| `status` | What to fix | Where to look |
+| --- | --- | --- |
+| `syntax`, `runtime` | The Lua script | `message` and `traceback` |
+| `type` | The Lua script or the contract | `LuaTypeException.path`, `expected`, `actual` |
+| `host` | Your Dart class behind `@DartApi` | `cause`, `causeStackTrace` |
+| `memory`, `interrupted` | The limits your app set | — |
 
-Set the project default under the builder options in `build.yaml`
-(`optimization: O2`), or one interface with
-`@LuaApi(module: 'battle', optimization: LuaOptimization.o3)`. Keep `O1` for
-code that can change without a new app release (next section).
+The [reference](codegen-guide.md#failures) lists every status.
 
 **The Lua version** is 5.4 by default. To build 5.3 or 5.5, set it in the
 root `pubspec.yaml` of the app (or of the workspace):
@@ -439,4 +432,4 @@ To change the Lua of an installed app without a store release, see
 - [Code generator reference](codegen-guide.md): every contract rule,
   `build.yaml` options, interface inheritance, the `run` command.
 - [Example app](../examples/flutter_lua_bridge_example): a card battle game
-  with every safety level, Lua-side tests and a benchmark.
+  with Lua-side tests, a page of script errors and a benchmark.

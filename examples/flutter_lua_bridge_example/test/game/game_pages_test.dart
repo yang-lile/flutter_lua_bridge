@@ -5,7 +5,7 @@ import 'package:flutter_lua_bridge_example/game/battle_arena_page.dart';
 import 'package:flutter_lua_bridge_example/game/formulas.dart';
 import 'package:flutter_lua_bridge_example/game/game_demo_page.dart';
 import 'package:flutter_lua_bridge_example/game/game_scripts.dart';
-import 'package:flutter_lua_bridge_example/game/safety_levels_page.dart';
+import 'package:flutter_lua_bridge_example/game/script_errors_page.dart';
 import 'package:flutter_lua_bridge_example/l10n/app_localizations.dart';
 import 'package:flutter_lua_bridge_example/l10n/delegates.dart';
 
@@ -46,9 +46,9 @@ void main() {
     for (final backend in FormulaBackend.values) {
       expect(find.text(backend.label), findsOneWidget);
     }
-    await tester.tap(find.text('O3'));
+    await tester.tap(find.text('Dart'));
     await tester.pump();
-    expect(find.text('直接调用，错误抛出异常'), findsOneWidget);
+    expect(find.text('纯 Dart 参考实现，不经过 Lua'), findsOneWidget);
 
     await tester.tap(find.text('播放战斗动画'));
     await tester.pump();
@@ -56,22 +56,25 @@ void main() {
     await tester.tap(find.text('平衡对战'));
     await tester.pump();
     expect(find.text('战斗结果'), findsOneWidget);
-    expect(find.textContaining('O3：模拟耗时'), findsOneWidget);
+    expect(find.textContaining('Dart：模拟耗时'), findsOneWidget);
   });
 
-  testWidgets('the safety level page shows how each level reports bugs', (
+  testWidgets('the script errors page shows what the exceptions say', (
     tester,
   ) async {
     useLargeView(tester, const Size(1200, 4000));
-    await tester.pumpWidget(app(const SafetyLevelsPage()));
-    await pumpUntil(tester, find.textContaining('LuaSuccess(Damage'));
+    await tester.pumpWidget(app(const ScriptErrorsPage()));
+    await pumpUntil(tester, find.textContaining('Damage(amount'));
     expect(find.byIcon(Icons.error), findsNothing);
 
     await tester.tap(find.text('有缺陷的 formulas_faulty.lua'));
-    await pumpUntil(tester, find.textContaining('LuaFailure(type)'));
-    expect(find.textContaining('LuaFailure(runtime)'), findsWidgets);
-    expect(find.textContaining('throws LuaTypeException'), findsWidgets);
-    expect(find.textContaining('throws LuaBridgeException'), findsOneWidget);
+    await pumpUntil(tester, find.textContaining('LuaTypeException (type)'));
+    expect(
+      find.textContaining('path: FormulasApi.physicalDamage.result.amount'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('LuaBridgeException (runtime)'), findsOneWidget);
+    expect(find.textContaining('stack traceback'), findsOneWidget);
   });
 
   late GameSources sources;
@@ -89,14 +92,14 @@ void main() {
       app(
         BattleArenaPage(
           scripts: scripts,
-          backend: FormulaBackend.o2,
+          backend: FormulaBackend.lua,
           teamA: [catalog[0]],
           teamB: [catalog[3]],
           seed: 1,
         ),
       ),
     );
-    expect(find.text('战斗竞技场 · O2'), findsOneWidget);
+    expect(find.text('战斗竞技场 · Lua'), findsOneWidget);
     await tester.tap(find.text('开始'));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 250));

@@ -24,7 +24,7 @@ class Fighter {
 }
 
 /// Implemented in Lua or Teal, called from Dart.
-@LuaApi(module: 'battle', optimization: LuaOptimization.o3)
+@LuaApi(module: 'battle')
 abstract class BattleApi {
   @LuaName('calculate_damage')
   int calculateDamage(Fighter attacker, Fighter defender);

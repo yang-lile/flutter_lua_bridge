@@ -1,5 +1,5 @@
 // The home page and the chapters that are Dart pages. Chapters 6 and 7 are
-// in ui_gallery_test.dart, the game and the safety levels in test/game.
+// in ui_gallery_test.dart, the game and the script errors in test/game.
 import 'package:flutter_lua_bridge_example/chapters/canvas_page.dart';
 import 'package:flutter_lua_bridge_example/chapters/worker_page.dart';
 import 'package:flutter_lua_bridge_example/l10n/app_localizations.dart';
@@ -126,13 +126,14 @@ void main() {
       expect(find.textContaining(line), findsOneWidget, reason: line);
     }
 
-    // The asynchronous Dart function fails: a LuaFailure, not an exception.
+    // The asynchronous Dart function fails: the call throws, with the
+    // status and the message of the failure.
     await tap(tester, 'offline');
     await tap(tester, '运行');
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('calculateWithBonus → LuaFailure.'),
+      find.textContaining('calculateWithBonus → LuaBridgeException (host)'),
       findsOneWidget,
     );
     expect(find.textContaining('no connection'), findsOneWidget);

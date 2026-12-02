@@ -1,4 +1,13 @@
-/// Why a Lua operation failed.
+/// Why a Lua operation failed. Every failure of the bridge is a
+/// [LuaBridgeException] with one of these in [LuaBridgeException.status]:
+///
+/// | Status | Who has to change something |
+/// | --- | --- |
+/// | [syntax], [runtime], [handler] | the Lua script; read the traceback |
+/// | [type] | the Lua script or the contract; read the path |
+/// | [host] | the Dart function Lua called; read the cause |
+/// | [memory], [interrupted] | the limits the application set |
+/// | [argument], [bridge] | the Dart code that calls the bridge |
 enum LuaStatus {
   /// An error raised by Lua code.
   runtime,
@@ -21,11 +30,17 @@ enum LuaStatus {
   /// A Dart function called from Lua threw; see [LuaBridgeException.cause].
   host,
 
-  /// The failure was detected by the Dart side of the bridge.
+  /// A value does not have the type the contract declares; the exception is
+  /// a [LuaTypeException].
+  type,
+
+  /// The bridge was used in a way it does not support: a module that is not
+  /// loaded, a method the Lua module does not have, a wrong number of results.
   bridge,
 }
 
-/// A script, module binding or host callback failure.
+/// A failure of the bridge: of a script, of a Dart function Lua called, or
+/// of the way the bridge was used. [status] tells which.
 class LuaBridgeException implements Exception {
   LuaBridgeException(
     this.message, {
@@ -37,6 +52,8 @@ class LuaBridgeException implements Exception {
 
   /// The error message, without the traceback.
   final String message;
+
+  /// Why the operation failed.
   final LuaStatus status;
 
   /// The Lua traceback, empty when Lua code was not running.
@@ -48,40 +65,32 @@ class LuaBridgeException implements Exception {
   final StackTrace? causeStackTrace;
 
   @override
-  String toString() => traceback.isEmpty || traceback.startsWith(message)
-      ? 'LuaBridgeException: ${traceback.isEmpty ? message : traceback}'
-      : 'LuaBridgeException: $message\n$traceback';
+  String toString() {
+    final text = traceback.isEmpty
+        ? message
+        : traceback.startsWith(message)
+        ? traceback
+        : '$message\n$traceback';
+    return 'LuaBridgeException (${status.name}): $text';
+  }
 }
 
-/// A value does not satisfy the generated interface contract.
+/// A value does not have the type the contract declares.
 class LuaTypeException extends LuaBridgeException {
-  LuaTypeException(String path, String expected, Object? actual)
-    : super('$path: expected $expected, got ${actual.runtimeType} ($actual)');
-}
+  LuaTypeException(this.path, this.expected, this.actual)
+    : super(
+        '$path: expected $expected, got ${actual.runtimeType} ($actual)',
+        status: LuaStatus.type,
+      );
 
-/// The result envelope returned by generated O1/O2 Lua bindings.
-enum LuaResultStatus { ok, error }
+  /// Where the value is, for example `BattleApi.damage.result.amount`:
+  /// the interface, the method, then `result` or the parameter name and the
+  /// fields and indices down to the value.
+  final String path;
 
-enum LuaErrorKind { type, runtime, protocol }
+  /// The type the contract declares, in words.
+  final String expected;
 
-sealed class LuaCallResult<T> {
-  const LuaCallResult(this.status);
-
-  final LuaResultStatus status;
-  bool get isOk => status == LuaResultStatus.ok;
-  bool get isError => status == LuaResultStatus.error;
-}
-
-final class LuaSuccess<T> extends LuaCallResult<T> {
-  const LuaSuccess(this.value) : super(LuaResultStatus.ok);
-
-  final T value;
-}
-
-final class LuaFailure<T> extends LuaCallResult<T> {
-  const LuaFailure({required this.kind, required this.message})
-    : super(LuaResultStatus.error);
-
-  final LuaErrorKind kind;
-  final String message;
+  /// The value that was found.
+  final Object? actual;
 }

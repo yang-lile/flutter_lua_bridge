@@ -87,8 +87,9 @@ The full walkthrough, with what each step does and why, is
 6. **Test the Lua side** without the app: `dart run
    flutter_lua_bridge_codegen:run` runs every `lua/test/*_test.tl`.
 
-7. **Call it from Dart.** Every call is synchronous and, at the default
-   safety level, returns `LuaSuccess` or `LuaFailure` instead of throwing.
+7. **Call it from Dart.** The client implements `BattleApi`: a call returns
+   the declared type, and a failure throws a `LuaBridgeException` whose
+   `status` says what went wrong.
 
    ```dart
    final lua = LuaRuntime.create(); // sandboxed: no io, os or debug
@@ -97,7 +98,7 @@ The full walkthrough, with what each step does and why, is
        runtime: lua,
        source: await rootBundle.loadString('assets/lua/battle.lua'),
      );
-     if (battle.damage(12, 5) case LuaSuccess(:final value)) print(value); // 7
+     print(battle.damage(12, 5)); // 7
    } finally {
      lua.close();
    }
@@ -138,7 +139,7 @@ Other assistants can read the same file as instructions.
 - [`examples/flutter_lua_bridge_example`](examples/flutter_lua_bridge_example):
   one app in nine chapters, to read in order: run a Lua file and read its
   values, Dart functions for Lua (also asynchronous), typed contracts with
-  Teal, the safety levels, `LuaWorker`, screens written in Lua, remote
+  Teal, what a failing script reports, `LuaWorker`, screens written in Lua, remote
   bundles, a canvas drawn from Lua display lists, and a card battle game
   that uses it all.
 - [`benchmarks`](benchmarks): what the bridge and a Lua-driven UI cost, as

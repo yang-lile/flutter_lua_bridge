@@ -23,27 +23,21 @@ void main() {
     seed: seed,
   ).run();
 
-  test('the Lua formulas match the Dart reference at every level', () {
+  test('the Lua formulas match the Dart reference', () {
     for (var seed = 0; seed < 20; seed++) {
       final expected = battle(FormulaBackend.dart, seed);
-      for (final backend in [
-        FormulaBackend.o1,
-        FormulaBackend.o2,
-        FormulaBackend.o3,
-      ]) {
-        final actual = battle(backend, seed);
-        expect(actual.outcome, expected.outcome, reason: '$backend $seed');
-        expect(
-          actual.events.map((e) => '$e'),
-          expected.events.map((e) => '$e'),
-          reason: '$backend seed $seed',
-        );
-      }
+      final actual = battle(FormulaBackend.lua, seed);
+      expect(actual.outcome, expected.outcome, reason: 'seed $seed');
+      expect(
+        actual.events.map((e) => '$e'),
+        expected.events.map((e) => '$e'),
+        reason: 'seed $seed',
+      );
     }
   });
 
   test('a battle ends with a result and runs the Lua passives', () {
-    final result = battle(FormulaBackend.o1, 7);
+    final result = battle(FormulaBackend.lua, 7);
     expect(result.turns, inInclusiveRange(1, 100));
     expect(
       result.events.where((e) => e.kind == BattleEventKind.defeated),
@@ -54,7 +48,7 @@ void main() {
     expect(result.events.first.note, startsWith('隐身'));
     expect(notes, contains(startsWith('隐身')));
     final all = [
-      for (var s = 0; s < 20; s++) ...battle(FormulaBackend.o3, s).events,
+      for (var s = 0; s < 20; s++) ...battle(FormulaBackend.lua, s).events,
     ];
     expect(all.where((e) => e.kind == BattleEventKind.heal), isNotEmpty);
     expect(all.where((e) => e.kind == BattleEventKind.stunned), isNotEmpty);
@@ -64,7 +58,7 @@ void main() {
   test('stepping yields the same events as running', () {
     final simulator = BattleSimulator(
       scripts: scripts,
-      formulas: scripts.formulas(FormulaBackend.o2),
+      formulas: scripts.formulas(FormulaBackend.lua),
       teamA: [card(catalog, 'warrior_001')],
       teamB: [card(catalog, 'mage_001')],
       seed: 3,
@@ -75,7 +69,7 @@ void main() {
     }
     final run = BattleSimulator(
       scripts: scripts,
-      formulas: scripts.formulas(FormulaBackend.o2),
+      formulas: scripts.formulas(FormulaBackend.lua),
       teamA: [card(catalog, 'warrior_001')],
       teamB: [card(catalog, 'mage_001')],
       seed: 3,

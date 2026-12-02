@@ -1,5 +1,17 @@
 ## Unreleased
 
+- Breaking: `LuaCallResult`, `LuaSuccess`, `LuaFailure`, `LuaErrorKind` and
+  `LuaResultStatus` are removed together with the safety levels of
+  `flutter_lua_bridge_codegen`. Every failure is a `LuaBridgeException`.
+  Replace a `switch` on the result with the plain call, and catch
+  `LuaBridgeException` where the application handles the failure.
+- `LuaStatus.type`: a value does not match the contract. It is the status of
+  `LuaTypeException`, which now has `path`, `expected` and `actual`
+  (breaking for code that constructs one: the constructor takes these three
+  instead of a message).
+- `LuaBridgeException.toString()` starts with
+  `LuaBridgeException (<status>):`, and the documentation of `LuaStatus`
+  says for each status who has to change something.
 - Breaking: the build hook no longer downloads Lua. `lua_source` takes a
   bundled release line or a local source tree; a URL, or the
   `lua_sha256` setting, fails the build with a pointer to
@@ -10,7 +22,7 @@
   (`native/flb_test.c`) and the development scripts in `tool/`.
 - The names that only generated code uses are `@internal`: the codecs
   (`BridgeCodec`, `BridgeTable`, `bridgeInt` and the other `bridge...`
-  functions, `decodeLuaResult`, `valueOrNull`), `LuaBinding`,
+  functions), `LuaBinding`,
   `BridgeHostMethod`, `LuaRuntime.bindLua` and `LuaRuntime.registerDart`.
   The analyzer now reports them in hand-written code, and in `.g.dart`
   files until they are generated again with the next

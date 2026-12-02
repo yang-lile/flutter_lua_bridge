@@ -15,11 +15,16 @@ void main() {
       expect(
         () => bridgeInt.decode(7.5, 'result.count'),
         throwsA(
-          isA<LuaTypeException>().having(
-            (error) => error.message,
-            'message',
-            contains('result.count'),
-          ),
+          isA<LuaTypeException>()
+              .having((e) => e.status, 'status', LuaStatus.type)
+              .having((e) => e.path, 'path', 'result.count')
+              .having((e) => e.expected, 'expected', 'Lua integer')
+              .having((e) => e.actual, 'actual', 7.5)
+              .having(
+                (e) => e.message,
+                'message',
+                'result.count: expected Lua integer, got double (7.5)',
+              ),
         ),
       );
       expect(
@@ -73,43 +78,6 @@ void main() {
         () => bridgeFields({'value': 1}, 'value'),
         throwsA(isA<LuaTypeException>()),
       );
-    });
-  });
-
-  group('result envelopes', () {
-    test('decodes successful and typed failure results', () {
-      final success = decodeLuaResult<int>(
-        BridgeTable({'status': 'ok', 'value': 42}),
-        'call',
-        bridgeInt.decode,
-      );
-      final failure = decodeLuaResult<int>(
-        BridgeTable({'status': 'error', 'kind': 'runtime', 'message': 'boom'}),
-        'call',
-        bridgeInt.decode,
-      );
-
-      expect(success, isA<LuaSuccess<int>>());
-      expect((success as LuaSuccess<int>).value, 42);
-      expect(failure, isA<LuaFailure<int>>());
-      final typedFailure = failure as LuaFailure<int>;
-      expect(typedFailure.kind, LuaErrorKind.runtime);
-      expect(typedFailure.message, 'boom');
-    });
-
-    test('turns malformed envelopes into protocol failures', () {
-      final result = decodeLuaResult<int>(
-        BridgeTable({'status': 'unknown', 'value': 42}),
-        'call',
-        bridgeInt.decode,
-      );
-
-      expect(result, isA<LuaFailure<int>>());
-      expect((result as LuaFailure<int>).kind, LuaErrorKind.protocol);
-
-      final missing = decodeLuaResult<int>(null, 'call', bridgeInt.decode);
-      expect(missing, isA<LuaFailure<int>>());
-      expect((missing as LuaFailure<int>).kind, LuaErrorKind.type);
     });
   });
 }

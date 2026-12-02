@@ -30,7 +30,7 @@ class Payload {
   final Map<String, int> scores;
 }
 
-@LuaApi(module: 'values', optimization: LuaOptimization.o3)
+@LuaApi(module: 'values')
 abstract class ValuesApi {
   Payload echo(Payload value);
   List<Payload> team(List<Payload> values);

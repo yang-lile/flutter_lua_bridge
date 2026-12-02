@@ -3,9 +3,7 @@
 
 
 
-
-
-
+local bridge = require("battle_bridge")
 
 
 
@@ -47,9 +45,9 @@ local function actionOrder(fighters)
    return order
 end
 
-return {
+return bridge.bindFormulasApi({
    physicalDamage = physicalDamage,
    magicDamage = magicDamage,
    heal = heal,
    actionOrder = actionOrder,
-}
+})

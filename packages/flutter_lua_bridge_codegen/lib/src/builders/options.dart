@@ -1,5 +1,3 @@
-import '../generator/model.dart';
-
 /// Options shared by the builders. Every builder accepts the same keys in
 /// `build.yaml`, so one YAML anchor can configure all three.
 class BridgeOptions {
@@ -8,12 +6,19 @@ class BridgeOptions {
     this.types = 'lua/types',
     this.sources = 'lua/src',
     this.output = 'assets/lua',
-    this.optimization = BridgeOptimization.o1,
   });
 
   factory BridgeOptions.parse(Map<String, Object?> config) {
-    const known = {'contracts', 'types', 'sources', 'output', 'optimization'};
+    const known = {'contracts', 'types', 'sources', 'output'};
     for (final key in config.keys) {
+      if (key == 'optimization') {
+        throw ArgumentError(
+          'The flutter_lua_bridge_codegen option "optimization" was removed '
+          'with the safety levels: every generated client now returns the '
+          'declared type and throws LuaBridgeException. Delete the option '
+          'from build.yaml.',
+        );
+      }
       if (!known.contains(key)) {
         throw ArgumentError('Unknown flutter_lua_bridge_codegen option: $key');
       }
@@ -34,15 +39,11 @@ class BridgeOptions {
     }
 
     const defaults = BridgeOptions();
-    final optimization = config['optimization'];
     return BridgeOptions(
       contracts: directory('contracts', defaults.contracts),
       types: directory('types', defaults.types),
       sources: directory('sources', defaults.sources),
       output: directory('output', defaults.output),
-      optimization: optimization == null
-          ? defaults.optimization
-          : parseBridgeOptimization('$optimization'),
     );
   }
 
@@ -57,9 +58,6 @@ class BridgeOptions {
 
   /// Directory receiving the Lua files to ship.
   final String output;
-
-  /// Safety level of `@LuaApi` interfaces that do not choose their own.
-  final BridgeOptimization optimization;
 
   /// The contract name of a Dart library: its path below [contracts] with
   /// dots for directories, or just the file name when it lives elsewhere.

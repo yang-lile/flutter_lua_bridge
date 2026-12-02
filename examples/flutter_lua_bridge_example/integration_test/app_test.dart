@@ -103,7 +103,7 @@ void main() {
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
 
-    for (final backend in [FormulaBackend.o1, FormulaBackend.o3]) {
+    for (final backend in FormulaBackend.values) {
       await scrollAndTap(tester, find.text(backend.label));
       await tester.pumpAndSettle();
       await scrollAndTap(tester, find.text('治疗测试'));
@@ -181,25 +181,24 @@ void main() {
     await waitFor(tester, find.textContaining('模拟耗时'));
   });
 
-  testWidgets('safety levels: both scripts and a benchmark', (tester) async {
+  testWidgets('script errors: both scripts and a benchmark', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.text('完整应用：抽卡战斗游戏'));
     await waitFor(tester, find.text('狂暴战士'));
     await tester.pumpAndSettle();
-    await scrollAndTap(tester, find.text('安全级别对比'));
-    await waitFor(tester, find.textContaining('LuaSuccess(Damage'));
+    await scrollAndTap(tester, find.text('脚本出错时'));
+    await waitFor(tester, find.textContaining('Damage(amount'));
     expect(find.byIcon(Icons.error), findsNothing);
 
     await tester.tap(find.text('有缺陷的 formulas_faulty.lua'));
-    await waitFor(tester, find.textContaining('LuaFailure(type)'));
-    // The O3 card sits further down the lazily built list.
+    await waitFor(tester, find.textContaining('LuaTypeException (type)'));
     await tester.scrollUntilVisible(
-      find.textContaining('throws LuaBridgeException'),
+      find.textContaining('LuaBridgeException (runtime)'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.textContaining('throws LuaBridgeException'), findsOneWidget);
+    expect(find.textContaining('LuaBridgeException (runtime)'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('正常的 formulas.lua'),
       -200,
@@ -208,7 +207,7 @@ void main() {
     await tester.ensureVisible(find.text('正常的 formulas.lua'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('正常的 formulas.lua'));
-    await waitFor(tester, find.textContaining('LuaSuccess(Damage'));
+    await waitFor(tester, find.textContaining('Damage(amount'));
 
     await scrollAndTap(tester, find.text('×1000'));
     await tester.pumpAndSettle();

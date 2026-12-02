@@ -1,24 +1,24 @@
-// 安全级别对比：同一份 Lua 公式按 O1/O2/O3 绑定后，调用结果和性能有何不同
+// 脚本出错时：正常脚本和故障脚本各调用一次，看桥接抛出的异常里有什么；
+// 以及 Lua 公式相对 Dart 参考实现的开销
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import 'formula_lab.dart';
-import 'formulas.dart';
 import 'game_scripts.dart';
 
-class SafetyLevelsPage extends StatefulWidget {
-  const SafetyLevelsPage({super.key});
+class ScriptErrorsPage extends StatefulWidget {
+  const ScriptErrorsPage({super.key});
 
   @override
-  State<SafetyLevelsPage> createState() => _SafetyLevelsPageState();
+  State<ScriptErrorsPage> createState() => _ScriptErrorsPageState();
 }
 
-class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
+class _ScriptErrorsPageState extends State<ScriptErrorsPage> {
   static const _iterationChoices = [1000, 5000, 20000];
 
   bool _faulty = false;
-  Map<FormulaBackend, List<CallOutcome>>? _outcomes;
+  List<CallOutcome>? _outcomes;
   String? _error;
 
   int _iterations = 5000;
@@ -36,13 +36,13 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
     formulas: faulty ? 'formulas_faulty.lua' : 'formulas.lua',
   );
 
-  /// 用所选脚本新建一个运行时，每档每个方法调用一次
+  /// 用所选脚本新建一个运行时，每个方法调用一次
   Future<void> _probe() async {
     final faulty = _faulty;
     try {
       final scripts = GameScripts.create(await _sources(faulty: faulty));
       try {
-        final outcomes = probeLevels(scripts);
+        final outcomes = probeFormulas(scripts);
         if (!mounted || faulty != _faulty) return;
         setState(() {
           _outcomes = outcomes;
@@ -75,7 +75,7 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.safetyLevels)),
+      appBar: AppBar(title: Text(l10n.scriptErrors)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -83,12 +83,7 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
           const SizedBox(height: 16),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: Colors.red)),
-          for (final backend in [
-            FormulaBackend.o1,
-            FormulaBackend.o2,
-            FormulaBackend.o3,
-          ])
-            _buildLevelCard(backend),
+          _buildOutcomesCard(),
           const SizedBox(height: 16),
           _buildBenchmarkCard(l10n),
         ],
@@ -137,25 +132,14 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
     );
   }
 
-  Widget _buildLevelCard(FormulaBackend backend) {
-    final outcomes = _outcomes?[backend];
+  Widget _buildOutcomesCard() {
+    final outcomes = _outcomes;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Chip(label: Text(backend.label)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    backend.description(AppLocalizations.of(context)!),
-                  ),
-                ),
-              ],
-            ),
             if (outcomes == null)
               const Padding(
                 padding: EdgeInsets.all(8),
@@ -172,7 +156,9 @@ class _SafetyLevelsPageState extends State<SafetyLevelsPage> {
                   ),
                   title: Text(call.method),
                   subtitle: SelectableText(
-                    call.text,
+                    call.detail.isEmpty
+                        ? call.text
+                        : '${call.text}\n${call.detail}',
                     style: const TextStyle(fontFamily: 'monospace'),
                   ),
                 ),

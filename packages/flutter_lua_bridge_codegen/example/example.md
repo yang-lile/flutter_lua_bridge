@@ -1,8 +1,8 @@
 # Example
 
 A contract with one `@LuaApi` interface, implemented in Teal and called from
-Dart. The full Flutter app, with a card battle game, host APIs and every
-safety level, is in
+Dart. The full Flutter app, with a card battle game, host APIs and a page
+of script errors, is in
 [`examples/flutter_lua_bridge_example`](https://github.com/yang-lile/flutter_lua_bridge/tree/main/examples/flutter_lua_bridge_example).
 
 ```sh
@@ -60,21 +60,17 @@ This writes `basic_api.g.dart` and compiles the Teal to `assets/lua/basic.lua`
 final lua = LuaRuntime.create();
 try {
   final source = await rootBundle.loadString('assets/lua/basic.lua');
-  final result = BasicApiClient.load(runtime: lua, source: source).run();
-  switch (result) {
-    case LuaSuccess(:final value):
-      print('Lua ${value.luaVersion}: ${value.a}, ${value.b}');
-    case LuaFailure(:final kind, :final message):
-      print('$kind: $message');
-  }
+  final value = BasicApiClient.load(runtime: lua, source: source).run();
+  print('Lua ${value.luaVersion}: ${value.a}, ${value.b}');
+} on LuaBridgeException catch (error) {
+  print('${error.status.name}: ${error.message}');
 } finally {
   lua.close();
 }
 ```
 
-At the default safety level `O1` the call returns `LuaCallResult<T>`; with
-`@LuaApi(module: 'basic', optimization: LuaOptimization.o3)` it returns
-`RandomResult` directly and throws `LuaBridgeException`.
+`run()` returns `RandomResult`; a script that fails or returns a value of
+the wrong type throws `LuaBridgeException`.
 
 The Lua side also runs without the app:
 

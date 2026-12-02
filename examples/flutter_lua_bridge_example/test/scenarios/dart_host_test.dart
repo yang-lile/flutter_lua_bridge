@@ -55,13 +55,12 @@ void main() {
     expectResult(results[1], value: 14, implementation: 'host:dart-host');
 
     // A failed future is an error at the Lua call.
-    final failed = await api.calculateWithBonus(input(operation: 'offline'));
-    expect(
-      failed,
-      isA<LuaFailure<CalculationResult>>().having(
-        (failure) => failure.message,
-        'message',
-        contains('no connection'),
+    await expectLater(
+      api.calculateWithBonus(input(operation: 'offline')),
+      throwsA(
+        isA<LuaBridgeException>()
+            .having((e) => e.status, 'status', LuaStatus.host)
+            .having((e) => e.message, 'message', contains('no connection')),
       ),
     );
   });

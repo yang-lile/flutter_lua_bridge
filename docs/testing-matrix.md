@@ -2,12 +2,12 @@
 
 ## Project structure
 
-The repository is a Dart workspace with seven packages and one example:
+The repository is a Dart workspace with eight packages and one example:
 
 | Area | Responsibility |
 | --- | --- |
-| `packages/flutter_lua_bridge` | `LuaRuntime`, the `flb` shim and its bindings, codecs, result envelopes, native asset hook, and the bundled Lua releases. |
-| `packages/flutter_lua_bridge_codegen_annotation` | Dependency-free annotations that describe APIs, Lua names and the optimization level. |
+| `packages/flutter_lua_bridge` | `LuaRuntime`, the `flb` shim and its bindings, codecs, exceptions, native asset hook, and the bundled Lua releases. |
+| `packages/flutter_lua_bridge_codegen_annotation` | Dependency-free annotations that describe APIs and Lua names. |
 | `packages/flutter_lua_bridge_codegen` | `build_runner` builders: contract reader, model, Dart/Lua/Teal emitters, and the Teal compiler (`tl.lua`) with its worker process. |
 | `packages/flutter_lua_bridge_ui` | Widget trees from Lua: `LuaView`, the `flb.ui` Lua module, the core widget registry and `LuaStore`. |
 | `packages/flutter_lua_bridge_ui_material` | The Material widget registry and the `flb.ui.material` Lua module. |
@@ -31,8 +31,7 @@ by hand; generated Dart/Lua/Teal files are refreshed by `build_runner`
 
 ### Annotation package
 
-- `LuaApi` leaves the optimization to the builder by default, and keeps an
-  explicit one.
+- `LuaApi`, `DartApi` and `LuaName` keep the module or name they are given.
 
 Implemented in `packages/flutter_lua_bridge_codegen_annotation/test/annotations_test.dart`.
 
@@ -42,8 +41,8 @@ Implemented in `packages/flutter_lua_bridge_codegen_annotation/test/annotations_
 - Nullable codecs preserve null and delegate non-null values.
 - Lists require dense integer keys; maps require string keys.
 - Field decoding requires a `BridgeTable`.
-- Success, typed failure, malformed, and missing result envelopes classify
-  errors correctly.
+- A rejected value throws `LuaTypeException` with its path, the expected
+  type, the actual value and `LuaStatus.type`.
 - `LuaRuntime` covers execution, values and handles, errors with tracebacks,
   host functions, modules, memory limit and interrupt, and asynchronous
   Dart functions: waiting, failed futures, the places where Lua cannot
@@ -69,15 +68,18 @@ the release gate.
 
 ### Code generator package
 
-- The model renders nested nullable Dart types correctly, and O1/O2/O3 policy
-  flags remain explicit (`test/model_test.dart`).
+- The model renders nested nullable Dart types correctly, and the removed
+  `optimization` option fails with a message that says so
+  (`test/model_test.dart`).
 - The reader accepts resolved contracts, including types from other libraries,
   and rejects unsupported types, names and contract shapes; emitters produce
-  deterministic Dart, Lua and Teal; builder options are validated
-  (`test/generator_test.dart`).
-- O1 contains validators and `pcall`; O2 keeps error envelopes without
-  validators; O3 keeps the direct call path. Each level has a successful call
-  and an error path against a real runtime (`test/levels_test.dart`).
+  deterministic Dart, Lua and Teal; the client implements its interface; the
+  contract fingerprint follows what a Lua script sees; builder options are
+  validated (`test/generator_test.dart`).
+- Against a real runtime, a generated call returns the declared type, and
+  each kind of failure throws with its status: a Lua error with the Lua
+  traceback, a wrong value with its path, a failing Dart function with its
+  cause (`test/failures_test.dart`).
 - Generated clients and host registration cover DTOs, int64, enums, nested
   collections, callbacks, re-entry, unregistering, stack restoration and
   independent runtimes (`test/runtime_test.dart`).
@@ -139,10 +141,10 @@ real `build_runner build` (and so `build.yaml`) on them and on the example.
   built-in).
 - The card game (`test/game`) loads its typed card catalog, passives and
   skill effects from Lua, and checks that the same seeded battle gives the
-  same events with the Dart reference formulas and with the Lua formulas at
-  O1, O2 and O3. A deliberately faulty script shows how each level reports a
-  wrong result type and a runtime error, and the benchmark runs for every
-  backend. Widget tests drive the game page, the arena and the safety level
+  same events with the Dart reference formulas and with the Lua formulas.
+  A deliberately faulty script shows what the exceptions report for a wrong
+  result type and a runtime error, and the benchmark runs for every
+  backend. Widget tests drive the game page, the arena and the script errors
   page.
 - The Lua side runs alone through `flutter_lua_bridge_codegen:run`: the
   formulas, the card catalog and passives, and a module calling a stubbed

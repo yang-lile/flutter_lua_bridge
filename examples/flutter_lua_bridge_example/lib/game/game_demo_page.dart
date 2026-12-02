@@ -1,7 +1,7 @@
 // 游戏演示页面
 //
 // 卡牌、被动和技能特效来自 Lua（CardApi），伤害等公式由 BattleFormulas
-// 计算；页面上的开关在 Dart 参考实现与 Lua 的 O1/O2/O3 三档绑定之间切换。
+// 计算；页面上的开关在 Dart 参考实现与 Lua 实现之间切换。
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -13,7 +13,7 @@ import 'card_editor_page.dart';
 import 'formulas.dart';
 import 'game_scripts.dart';
 import 'models.dart';
-import 'safety_levels_page.dart';
+import 'script_errors_page.dart';
 
 class GameDemoPage extends StatefulWidget {
   const GameDemoPage({super.key});
@@ -24,7 +24,7 @@ class GameDemoPage extends StatefulWidget {
 
 class _GameDemoPageState extends State<GameDemoPage> {
   GameScripts? _scripts;
-  FormulaBackend _backend = FormulaBackend.o1;
+  FormulaBackend _backend = FormulaBackend.lua;
   bool _animate = true;
   bool _isLoading = true;
 
@@ -635,12 +635,12 @@ class _GameDemoPageState extends State<GameDemoPage> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.speed),
-              title: Text(l10n.safetyLevels),
-              subtitle: Text(l10n.safetyLevelsSubtitle),
+              title: Text(l10n.scriptErrors),
+              subtitle: Text(l10n.scriptErrorsSubtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const SafetyLevelsPage()),
+                MaterialPageRoute(builder: (_) => const ScriptErrorsPage()),
               ),
             ),
           ],

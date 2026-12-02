@@ -191,13 +191,13 @@ abstract class AppLocalizations {
   /// No description provided for @chapter4Title.
   ///
   /// In en, this message translates to:
-  /// **'Safety levels O1 / O2 / O3'**
+  /// **'When a script fails'**
   String get chapter4Title;
 
   /// No description provided for @chapter4Summary.
   ///
   /// In en, this message translates to:
-  /// **'What each level checks, how it reports a wrong result, and what it costs'**
+  /// **'What the exception says about a wrong result and a runtime error, and what a call costs'**
   String get chapter4Summary;
 
   /// No description provided for @chapter5Title.
@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @gameDemoSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Typed Lua cards and formulas, switchable between O1/O2/O3'**
+  /// **'Typed Lua cards and formulas, switchable with a Dart reference'**
   String get gameDemoSubtitle;
 
   /// No description provided for @gameDemo.
@@ -911,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @formulaBackendHint.
   ///
   /// In en, this message translates to:
-  /// **'The same Lua formulas bound at three safety levels, or the Dart reference'**
+  /// **'The formulas in Lua, or the Dart reference'**
   String get formulaBackendHint;
 
   /// No description provided for @animateBattle.
@@ -938,17 +938,17 @@ abstract class AppLocalizations {
   /// **'Formula failed: {message}'**
   String formulaFailed(String message);
 
-  /// No description provided for @safetyLevels.
+  /// No description provided for @scriptErrors.
   ///
   /// In en, this message translates to:
-  /// **'Safety levels'**
-  String get safetyLevels;
+  /// **'When a script fails'**
+  String get scriptErrors;
 
-  /// No description provided for @safetyLevelsSubtitle.
+  /// No description provided for @scriptErrorsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'What O1, O2 and O3 do with a bug, and what they cost'**
-  String get safetyLevelsSubtitle;
+  /// **'What the bridge reports for a bug, and what a call costs'**
+  String get scriptErrorsSubtitle;
 
   /// No description provided for @scriptLabel.
   ///
@@ -989,7 +989,7 @@ abstract class AppLocalizations {
   /// No description provided for @benchmarkHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs in a background isolate with its own LuaRuntime; formula calls in µs, full battles in ms (they include the O1 card API calls)'**
+  /// **'Runs in a background isolate with its own LuaRuntime; formula calls in µs, full battles in ms (they include the card API calls)'**
   String get benchmarkHint;
 
   /// No description provided for @runBenchmark.
@@ -1172,23 +1172,11 @@ abstract class AppLocalizations {
   /// **'Reference implementation in Dart, without Lua'**
   String get backendDartDescription;
 
-  /// No description provided for @backendO1Description.
+  /// No description provided for @backendLuaDescription.
   ///
   /// In en, this message translates to:
-  /// **'Strict type checks + pcall, returns LuaCallResult'**
-  String get backendO1Description;
-
-  /// No description provided for @backendO2Description.
-  ///
-  /// In en, this message translates to:
-  /// **'pcall only, returns LuaCallResult'**
-  String get backendO2Description;
-
-  /// No description provided for @backendO3Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Direct call, errors are thrown'**
-  String get backendO3Description;
+  /// **'lua/src/formulas.tl through the generated client; a failure throws LuaBridgeException'**
+  String get backendLuaDescription;
 
   /// No description provided for @listSeparator.
   ///

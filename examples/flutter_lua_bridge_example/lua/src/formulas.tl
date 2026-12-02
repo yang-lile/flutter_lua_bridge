@@ -1,11 +1,9 @@
--- The combat formulas, shared by the three FormulasO*Api bindings
--- (formulas_o1.tl, formulas_o2.tl and formulas_o3.tl).
+-- FormulasApi: the combat formulas.
 --
 -- They are pure functions: the random numbers come in as a Roll, so a
--- battle with the same seed gives the same result at every safety level,
--- and DartFormulas (lib/game/formulas.dart) can mirror them exactly.
--- Types only: this module does not need the bridge at run time.
-local type bridge = require("battle_bridge")
+-- battle with the same seed gives the same result every time, and
+-- DartFormulas (lib/game/formulas.dart) can mirror them exactly.
+local bridge = require("battle_bridge")
 
 local type Damage = bridge.Damage
 local type Fighter = bridge.Fighter
@@ -47,9 +45,9 @@ local function actionOrder(fighters: {Fighter}): {integer}
   return order
 end
 
-return {
+return bridge.bindFormulasApi({
   physicalDamage = physicalDamage,
   magicDamage = magicDamage,
   heal = heal,
   actionOrder = actionOrder,
-}
+})

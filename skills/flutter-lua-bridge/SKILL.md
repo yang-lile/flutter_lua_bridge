@@ -1,6 +1,6 @@
 ---
 name: flutter-lua-bridge
-description: Integrate and use flutter_lua_bridge and flutter_lua_bridge_codegen in a Dart or Flutter project - typed Dart/Lua APIs described by a Dart contract, implemented in Teal or Lua, generated with build_runner. Use when adding Lua scripting to an app, writing or changing a contract with @LuaApi/@DartApi, implementing it in lua/src, calling Lua from Dart or Dart from Lua, choosing a safety level (O1/O2/O3), running Lua-side tests, fixing build errors from these builders, or building Flutter widget trees from Lua with flutter_lua_bridge_ui and its Material/Cupertino packages (LuaView, ui.component, LuaStore, LuaWidgetLibrary), or delivering Lua bundles with flutter_lua_bridge_remote (LuaBundleLoader, RemoteLuaView).
+description: Integrate and use flutter_lua_bridge and flutter_lua_bridge_codegen in a Dart or Flutter project - typed Dart/Lua APIs described by a Dart contract, implemented in Teal or Lua, generated with build_runner. Use when adding Lua scripting to an app, writing or changing a contract with @LuaApi/@DartApi, implementing it in lua/src, calling Lua from Dart or Dart from Lua, handling LuaBridgeException failures, running Lua-side tests, fixing build errors from these builders, or building Flutter widget trees from Lua with flutter_lua_bridge_ui and its Material/Cupertino packages (LuaView, ui.component, LuaStore, LuaWidgetLibrary), or delivering Lua bundles with flutter_lua_bridge_remote (LuaBundleLoader, RemoteLuaView).
 ---
 
 # flutter_lua_bridge
@@ -94,8 +94,8 @@ declaration):
   parameters or concrete members. Required named parameters are allowed and
   become positional in Lua, in declaration order.
 - An API may `implements` a plain abstract interface (no annotation) to share
-  methods between APIs, typically to bind the same functions at several
-  safety levels; `extends` and mixins are rejected.
+  methods between APIs; the generated client implements it too, so a Dart
+  class can stand in for the Lua one. `extends` and mixins are rejected.
 - `@LuaName('lua_name')` renames a method, field or enum value on the Lua
   side. Without it the Lua name is the Dart name.
 
@@ -138,34 +138,32 @@ try {
     runtime: lua,
     source: await rootBundle.loadString('assets/lua/battle.lua'),
   );
-  switch (battle.damage(a, b)) {                 // O1/O2: LuaCallResult<int>
-    case LuaSuccess(:final value):
-      print(value);
-    case LuaFailure(:final kind, :final message): // kind: type, runtime, protocol
-      print('$kind: $message');
-  }
+  print(battle.damage(a, b));                    // int; the client implements BattleApi
+} on LuaTypeException catch (error) {            // a value broke the contract
+  print('${error.path}: expected ${error.expected}, got ${error.actual}');
+} on LuaBridgeException catch (error) {          // everything else; see status
+  print('${error.status.name}: ${error.message}\n${error.traceback}');
 } finally {
   lua.close();
 }
 ```
 
 `BattleApiClient(runtime: lua)` binds a module that is already loaded;
-`registerHostApi(null, runtime: lua)` unregisters. Errors never crash the
-process: native and loading failures throw `LuaBridgeException` (`status`,
-`message`, `traceback`).
+`registerHostApi(null, runtime: lua)` unregisters.
 
-## Safety levels
+## Failures
 
-| Level | Lua type checks | `pcall` | Dart result |
-| --- | --- | --- | --- |
-| `O1` (default) | yes | yes | `LuaCallResult<T>` |
-| `O2` | no | yes | `LuaCallResult<T>` |
-| `O3` | no | no | `T`; throws `LuaBridgeException`; the client `implements` the contract |
+Errors never crash the process. Loading and every generated method throw
+`LuaBridgeException`; there is no result type and no safety level (the
+`optimization` option and `LuaCallResult` of 0.3.0 are gone: delete them).
 
-Set the project default with `optimization: O1|O2|O3` in the builder options
-of `build.yaml`, or per interface with
-`@LuaApi(module: 'battle', optimization: LuaOptimization.o3)`. Use O1 for
-scripts that can change at runtime, O3 for trusted hot paths.
+| `status` | Meaning | Read |
+| --- | --- | --- |
+| `syntax`, `runtime`, `handler` | The Lua script is wrong | `message`, `traceback` (Lua call stack) |
+| `type` | A value does not match the contract; a `LuaTypeException` | `path`, `expected`, `actual` |
+| `host` | A Dart function that Lua called threw | `cause`, `causeStackTrace` |
+| `memory`, `interrupted` | A limit the app set was reached | |
+| `argument`, `bridge` | The Dart code calling the bridge is wrong | `message` |
 
 ## Lua delivered at runtime
 
@@ -175,12 +173,14 @@ into the app, so a delivered script replaces only the implementation:
 
 - Deliver the `assets/lua/<module>.lua` that `build_runner` writes from the
   same contract version as the installed app; source text only, bytecode is
-  rejected. Version contracts yourself (a constant raised on every change).
+  rejected. Publish each script with the generated
+  `<contract>ContractFingerprint` and compare it before loading; the bridge
+  does not.
 - It must `return bridge.bindXxx(t)` with every contract method (a missing
   one fails at load; extras are ignored), use only the opened libraries,
   and `require` only modules loaded first with `runtime.loadModule`.
-- Type mismatches surface per call (`LuaFailure`, `kind: type`), so keep
-  `O1`, load into a new `LuaRuntime`, make one test call, then swap and
+- Type mismatches surface per call (`LuaTypeException`), so load into a
+  new `LuaRuntime`, make one test call, then swap and
   `close()` the old runtime; fall back to the bundled asset on failure.
   Verify a signature before loading.
 
@@ -315,8 +315,7 @@ Dart function of the setup. Use it for heavy or untrusted Lua, and
 Asynchronous methods: declare `Future<T>` results. A `@DartApi` method is
 then plain `async` Dart; Lua calls it as an ordinary function and waits
 without blocking the isolate. A `@LuaApi` method that may wait for one must
-itself return `Future<T>` (the client returns `Future<LuaCallResult<T>>` at
-O1/O2); a synchronous one that calls an async Dart method fails with "runs
+itself return `Future<T>`; a synchronous one that calls an async Dart method fails with "runs
 synchronously". Raw runtime: a `lua.function` may return a `Future` when the
 Lua is run with `luaFunction.callAsync(args)` (`lua.load(code).callAsync()`
 for a chunk). Lua cannot wait inside a coroutine it created or inside a
