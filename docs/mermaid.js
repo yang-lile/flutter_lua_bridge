@@ -13,7 +13,11 @@
   const dark = /\b(coal|navy|ayu)\b/.test(document.documentElement.className);
   import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs')
     .then(function (module) {
-      module.default.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' });
+      module.default.initialize({
+        startOnLoad: false,
+        theme: dark ? 'dark' : 'default',
+        sequence: { mirrorActors: false },
+      });
       return module.default.run({ querySelector: 'pre.mermaid' });
     });
 })();

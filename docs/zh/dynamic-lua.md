@@ -65,6 +65,20 @@ const battleContractFingerprint = "ee0e677c3ce059db";
 
 用新脚本构建一个新的运行时，测试通过后再换上。永远不要重新加载应用正在使用的运行时：脚本如果中途失败，运行时就会处于替换了一半的状态。
 
+```mermaid
+flowchart TB
+  fetch["获取一个版本<br/>元数据和 Lua 源码"]
+  checks{{"契约指纹、Lua 版本、<br/>签名都对得上？"}}
+  build["<b>fromSources</b><br/>新建运行时：加载模块，试调一次"]
+  swap["换上它，关闭旧运行时，<br/>记为最近一次确认可用的版本"]
+  keep["继续用当前脚本<br/>并上报原因"]
+  fetch --> checks
+  checks -- 是 --> build
+  checks -- 否 --> keep
+  build -- 加载并正常返回 --> swap
+  build -- 抛出异常 --> keep
+```
+
 给指南中的 `BattleService` 加一个接收 Lua 源码的构造函数：
 
 ```dart

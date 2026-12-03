@@ -10,15 +10,15 @@ widget 的包，以及把 Lua 源码压缩包下载成本地源码树的命令�
 
 ```mermaid
 flowchart LR
-  Contract[lib/bridge/*.dart\n手写契约] --> Builders[flutter_lua_bridge_codegen\nbuild_runner]
-  Builders --> Dart[lib/bridge/*.g.dart]
-  Builders --> Types[lua/types/*_bridge.d.tl]
-  Logic[lua/src/*.tl / *.lua\n业务逻辑] --> Teal[内置 tl.lua]
+  Contract["lib/bridge/*.dart<br/>手写契约"] --> Builders["flutter_lua_bridge_codegen<br/>build_runner"]
+  Builders --> Dart["lib/bridge/*.g.dart"]
+  Builders --> Types["lua/types/*_bridge.d.tl"]
+  Logic["lua/src/*.tl / *.lua<br/>业务逻辑"] --> Teal["内置 tl.lua"]
   Types --> Teal
-  Teal --> Lua[assets/lua/*.lua]
-  Dart --> Runtime[flutter_lua_bridge]
+  Teal --> Lua["assets/lua/*.lua"]
+  Dart --> Runtime["flutter_lua_bridge"]
   Lua --> Runtime
-  Runtime --> Native[Lua 5.3 / 5.4 / 5.5 native asset]
+  Runtime --> Native["Lua 5.3 / 5.4 / 5.5 native asset"]
 ```
 
 `flutter_lua_bridge_codegen_annotation` 只包含 `@LuaApi`、`@DartApi`、

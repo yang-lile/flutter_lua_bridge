@@ -11,19 +11,31 @@ plain Dart package works the same way: use `dart` where the guide says
 
 ```mermaid
 flowchart TB
-  s2["<b>2 · Write the contract</b><br/>lib/bridge/battle.dart"]
-  s3["<b>3 · Generate</b> (build_runner)<br/>lib/bridge/battle.g.dart: Dart client, Lua glue<br/>lua/types/battle_bridge.d.tl: Teal types"]
-  s4["<b>4 · Implement it in Teal</b><br/>lua/src/battle.tl, compiled to assets/lua/battle.lua"]
-  s5["<b>5 · Test the Lua side</b><br/>lua/test/battle_test.tl, without the app"]
-  s6["<b>6 · Call it from Dart</b><br/>lib/battle_service.dart"]
-  s7["<b>7 · Run it</b><br/>flutter run"]
-  s2 --> s3 --> s4 --> s5 --> s6 --> s7
+  contract["<b>2 · Write the contract</b><br/>lib/bridge/battle.dart"]
+  subgraph dart["Dart side"]
+    gdart["battle.g.dart<br/>BattleApiClient, registerHostApi,<br/>converters, the Lua glue"]
+    service["<b>6 · Call it from Dart</b><br/>lib/battle_service.dart"]
+  end
+  subgraph luaside["Lua side"]
+    dtl["lua/types/battle_bridge.d.tl<br/>the contract's Teal types"]
+    impl["<b>4 · Implement it in Teal</b><br/>lua/src/battle.tl<br/><b>5 · Test it</b>: lua/test/battle_test.tl"]
+    lua["assets/lua/battle.lua<br/>plain Lua"]
+  end
+  runtime["<b>7 · Run it</b>: one LuaRuntime in the app"]
+  contract -- "3 · generates" --> gdart
+  contract -- "3 · generates" --> dtl
+  gdart -- "used by" --> service
+  dtl -- "require" --> impl
+  impl -- "type checks, compiles" --> lua
+  service -- "BattleApiClient.load" --> runtime
+  lua -- "an asset" --> runtime
   classDef generated stroke-dasharray: 5 5
-  class s3 generated
+  class gdart,dtl,lua generated
 ```
 
-You write every step but the dashed one: `build_runner watch` keeps it up
-to date on every save.
+Bold boxes are what you write; dashed ones are generated, on every save.
+The app ships the generated Dart and `assets/lua/`; the contract's Teal
+types, the generator and `lua/src` stay on your machine.
 
 ## 1. Set up
 
@@ -210,6 +222,24 @@ class BattleService {
   runtime when loading fails.
 - A runtime belongs to the isolate that created it. Create it where you use
   it and close it when you are done.
+
+One call, from `damage` until it returns:
+
+```mermaid
+sequenceDiagram
+  participant S as BattleService<br/>(your Dart)
+  participant C as BattleApiClient<br/>(generated)
+  participant L as battle.lua<br/>(your Teal)
+  participant H as AppHost<br/>(your HostApi)
+  S->>C: damage(knight, slime)
+  C->>L: Fighter objects as Lua tables
+  L->>H: host.log("knight hits slime for 6")
+  H-->>L: returns
+  L-->>C: 6
+  C->>C: checks the result is an int
+  C-->>S: 6
+  Note over C,S: A Lua error, or a value of the wrong type,<br/>throws a LuaBridgeException here
+```
 
 ## 7. Run it
 

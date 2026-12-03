@@ -6,18 +6,30 @@
 
 ```mermaid
 flowchart TB
-  s2["<b>2 · 编写契约</b><br/>lib/bridge/battle.dart"]
-  s3["<b>3 · 生成代码</b>（build_runner）<br/>lib/bridge/battle.g.dart：Dart 客户端、Lua 胶水代码<br/>lua/types/battle_bridge.d.tl：Teal 类型"]
-  s4["<b>4 · 用 Teal 实现</b><br/>lua/src/battle.tl，编译成 assets/lua/battle.lua"]
-  s5["<b>5 · 测试 Lua 侧</b><br/>lua/test/battle_test.tl，不需要启动应用"]
-  s6["<b>6 · 从 Dart 调用</b><br/>lib/battle_service.dart"]
-  s7["<b>7 · 运行</b><br/>flutter run"]
-  s2 --> s3 --> s4 --> s5 --> s6 --> s7
+  contract["<b>2 · 编写契约</b><br/>lib/bridge/battle.dart"]
+  subgraph dart["Dart 侧"]
+    gdart["battle.g.dart<br/>BattleApiClient、registerHostApi、<br/>编解码、Lua 胶水代码"]
+    service["<b>6 · 从 Dart 调用</b><br/>lib/battle_service.dart"]
+  end
+  subgraph luaside["Lua 侧"]
+    dtl["lua/types/battle_bridge.d.tl<br/>契约的 Teal 类型"]
+    impl["<b>4 · 用 Teal 实现</b><br/>lua/src/battle.tl<br/><b>5 · 测试</b>：lua/test/battle_test.tl"]
+    lua["assets/lua/battle.lua<br/>普通 Lua"]
+  end
+  runtime["<b>7 · 运行</b>：应用里的一个 LuaRuntime"]
+  contract -- "3 · 生成" --> gdart
+  contract -- "3 · 生成" --> dtl
+  gdart -- "被它使用" --> service
+  dtl -- "require" --> impl
+  impl -- "类型检查、编译" --> lua
+  service -- "BattleApiClient.load" --> runtime
+  lua -- "作为资源" --> runtime
   classDef generated stroke-dasharray: 5 5
-  class s3 generated
+  class gdart,dtl,lua generated
 ```
 
-除了虚线框，每一步都由你来写；虚线框由 `build_runner watch` 在每次保存时自动更新。
+加粗的是你写的，虚线框是每次保存时生成的。应用里只带生成的 Dart 和
+`assets/lua/`；Teal 类型、生成器和 `lua/src` 只留在开发机上。
 
 ## 1. 准备
 
@@ -187,6 +199,24 @@ class BattleService {
 - 脚本出错永远不会让应用崩溃。调用或 `load` 会抛出 `LuaBridgeException`
   （见下表），所以 `start` 在加载失败时会关闭运行时。
 - 运行时属于创建它的 isolate。在哪里用就在哪里创建，用完就关闭。
+
+一次调用从 `damage` 到返回的过程：
+
+```mermaid
+sequenceDiagram
+  participant S as BattleService<br/>（你的 Dart）
+  participant C as BattleApiClient<br/>（生成的）
+  participant L as battle.lua<br/>（你的 Teal）
+  participant H as AppHost<br/>（你的 HostApi）
+  S->>C: damage(knight, slime)
+  C->>L: Fighter 对象转成 Lua 表
+  L->>H: host.log("knight hits slime for 6")
+  H-->>L: 返回
+  L-->>C: 6
+  C->>C: 检查结果是 int
+  C-->>S: 6
+  Note over C,S: Lua 出错或返回类型不对时，<br/>在这里抛出 LuaBridgeException
+```
 
 ## 7. 运行
 

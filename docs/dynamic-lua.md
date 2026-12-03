@@ -83,6 +83,20 @@ Build a new runtime with the new script, test it, then swap it in. Never
 reload the runtime the app is using: a script that fails halfway would
 leave it half replaced.
 
+```mermaid
+flowchart TB
+  fetch["Fetch a release<br/>metadata and Lua sources"]
+  checks{{"Fingerprint, Lua release<br/>and signature all match?"}}
+  build["<b>fromSources</b><br/>a new runtime: load the modules, make a test call"]
+  swap["Swap it in, close the old runtime,<br/>store the release as the last known good"]
+  keep["Keep the scripts in use<br/>and report why"]
+  fetch --> checks
+  checks -- yes --> build
+  checks -- no --> keep
+  build -- loads and answers --> swap
+  build -- throws --> keep
+```
+
 Give the `BattleService` of the guide a constructor that takes the Lua
 sources:
 
