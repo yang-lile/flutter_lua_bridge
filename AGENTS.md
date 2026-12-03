@@ -129,6 +129,12 @@ a separate generator CLI.
   `.github/workflows/docs.yml` from each `flutter_lua_bridge/<version>`
   tag, so the site matches pub.dev. Every page is listed in
   `docs/SUMMARY.md`, in reading order; a new page goes there too.
+- `docs/zh/` is the Chinese translation, a second book with the same
+  pages at the same paths, except the Contributing part (English only).
+  Change a page and its translation together, in the same commit; a new
+  page needs both, and an entry in both `SUMMARY.md`. Code blocks are
+  identical in both languages. Anchors differ: link a Chinese heading by
+  its Chinese slug.
 - The root README introduces the packages and links into `docs/`. A
   package README introduces its package (what it is, how to install it, a
   short example) and links into the documentation; the long content lives

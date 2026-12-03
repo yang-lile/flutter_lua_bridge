@@ -98,15 +98,22 @@ cannot attach to Lua Canvas Studio, the task "canvas: build and open
 
 ## Documentation site
 
-The documentation is the mdBook book in `docs/`: `docs/SUMMARY.md` is its
-table of contents and `docs/book.toml` its configuration.
+The documentation is two mdBook books: the English one in `docs/` and its
+Chinese translation in `docs/zh/`, published under `zh/`. Each has a
+`SUMMARY.md` (its table of contents) and a `book.toml`. The Chinese book
+has every page of the English one except the Contributing part, at the
+same path; `docs/language.js` adds the English / 中文 link to the menu bar.
 
 ```sh
-python3 tool/check_docs.py   # every page in SUMMARY.md, every link and anchor resolves
-mdbook serve docs            # preview on http://localhost:3000 (mdBook 0.5)
+python3 tool/check_docs.py   # both summaries, every link and anchor, a translation per page
+mdbook build docs && mdbook build docs/zh    # in this order: the first empties docs/book/
+python3 -m http.server -d docs/book 3000     # preview both on http://localhost:3000
 ```
 
-`.github/workflows/docs.yml` builds the book and publishes it to
+`mdbook serve docs` previews the English book alone, faster while writing.
+A change to a page goes into its translation in the same commit.
+
+`.github/workflows/docs.yml` builds both books and publishes it to
 <https://yang-lile.github.io/flutter_lua_bridge/> when a
 `flutter_lua_bridge/<version>` tag is pushed, so the site describes the
 release on pub.dev. "Run workflow" on that workflow republishes it from a

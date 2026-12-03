@@ -59,8 +59,9 @@ release app; the measurements are in the
 
 ## Documentation
 
-Read it at **[yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/)**,
-or as Markdown under [`docs/`](docs/SUMMARY.md):
+Read it at **[yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/)**
+([中文](https://yang-lile.github.io/flutter_lua_bridge/zh/)), or as Markdown
+under [`docs/`](docs/SUMMARY.md) ([`docs/zh/`](docs/zh/SUMMARY.md)):
 
 | Part | Pages |
 | --- | --- |

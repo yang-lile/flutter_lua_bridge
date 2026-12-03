@@ -21,7 +21,7 @@ and types). The bridge never compares it; see
 The client belongs to the `LuaRuntime` it was created with, and so to that
 runtime's isolate. To call a contract on a background isolate, create the
 client inside a `LuaWorker`; see
-[A typed contract in a worker](dynamic-lua.md#a-typed-contract-in-a-worker).
+[A background isolate](runtime-api.md#a-background-isolate).
 
 For `@DartApi(module: 'host') abstract class HostApi` it contains
 `registerHostApi(HostApi? api, {required LuaRuntime runtime})`; pass `null` to
@@ -186,8 +186,8 @@ dart run flutter_lua_bridge_codegen:run --watch                # rerun on .tl/.l
   `source_dir` of the nearest `tlconfig.lua` above it. Teal is type checked
   like in the build, and tracebacks point at the Teal lines.
 - The generated `<contract>_bridge` glue lives in the `.g.dart` files, so a
-  missing `*_bridge` module is stubbed: `bindXxx(t)` returns `t` unchanged
-  (the safety-level checks do not run), and `getXxx()` returns a table the
+  missing `*_bridge` module is stubbed: `bindXxx(t)` returns `t` unchanged,
+  and `getXxx()` returns a table the
   entry fills with stand-ins for the Dart functions. Calling one that is not
   assigned raises `<module>: Api.method is not stubbed`.
 

@@ -1,0 +1,24 @@
+# The Chinese edition of the documentation site. Same pages as the English
+# book in docs/, without the Contributing part. Build it after the English
+# book, which empties docs/book/:
+#
+#   mdbook build docs && mdbook build docs/zh    # into docs/book/ and docs/book/zh/
+[book]
+title = "flutter_lua_bridge"
+description = "Flutter 的类型化、同步 Dart/Lua 桥。"
+authors = ["yang-lile"]
+language = "zh-CN"
+src = "."
+
+[build]
+build-dir = "../book/zh"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/yang-lile/flutter_lua_bridge"
+edit-url-template = "https://github.com/yang-lile/flutter_lua_bridge/edit/main/docs/zh/{path}"
+site-url = "/flutter_lua_bridge/zh/"
+additional-js = ["../language.js"]
+
+[output.html.search]
+enable = true

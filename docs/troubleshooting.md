@@ -92,4 +92,4 @@ supported platforms are Android, iOS, macOS, Linux and Windows.
 ## A call fails at runtime
 
 Every failure is a `LuaBridgeException`; start with its `status`. The table
-is in [Getting started](getting-started.md#step-9-day-to-day-workflow).
+is in [Getting started](getting-started.md#day-to-day).

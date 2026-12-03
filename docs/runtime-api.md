@@ -265,8 +265,12 @@ try {
   expose a Dart function for `call`. The example's
   [`typed_worker.dart`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/examples/flutter_lua_bridge_example/lib/chapters/typed_worker.dart)
   is a reference: typed arguments and results on the calling isolate, and
-  the client's failures with their status. See also
-  [A typed contract in a worker](dynamic-lua.md#a-typed-contract-in-a-worker).
+  the client's failures with their status. In short: catch
+  `LuaBridgeException` inside the worker and return it as values (thrown
+  through the Dart function, it would arrive as `LuaStatus.host` with the
+  real failure as text); a timeout still arrives as
+  `LuaStatus.interrupted`; and this is written by hand per method, so wrap
+  the few coarse calls that need a worker, not a whole contract.
 - `close()` frees the isolate and its Lua state; call it when you are done,
   for example in `dispose`. Forgetting it is not fatal: an idle worker does
   not keep the program running, and an unreferenced one is closed when it

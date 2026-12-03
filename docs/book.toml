@@ -1,7 +1,7 @@
 # The documentation site, built with mdBook (https://rust-lang.github.io/mdBook/):
 #
 #   mdbook build docs     # into docs/book/
-#   mdbook serve docs     # preview on http://localhost:3000
+#   mdbook build docs/zh  # the Chinese edition (docs/zh/), into docs/book/zh/
 #
 # .github/workflows/docs.yml builds it from each `flutter_lua_bridge/<version>`
 # tag and publishes it to GitHub Pages, so the site matches pub.dev.
@@ -20,6 +20,7 @@ create-missing = false
 git-repository-url = "https://github.com/yang-lile/flutter_lua_bridge"
 edit-url-template = "https://github.com/yang-lile/flutter_lua_bridge/edit/main/docs/{path}"
 site-url = "/flutter_lua_bridge/"
+additional-js = ["language.js"]
 
 [output.html.search]
 enable = true
