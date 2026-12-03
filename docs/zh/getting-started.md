@@ -6,19 +6,19 @@
 
 ```mermaid
 flowchart TB
-  contract["<b>2 · 编写契约</b><br/>lib/bridge/battle.dart"]
+  contract["<b>契约</b>（你来写）<br/>lib/bridge/battle.dart"]
   subgraph dart["Dart 侧"]
     gdart["battle.g.dart<br/>BattleApiClient、registerHostApi、<br/>编解码、Lua 胶水代码"]
-    service["<b>6 · 从 Dart 调用</b><br/>lib/battle_service.dart"]
+    service["<b>你的 Dart 代码</b><br/>lib/battle_service.dart"]
   end
   subgraph luaside["Lua 侧"]
     dtl["lua/types/battle_bridge.d.tl<br/>契约的 Teal 类型"]
-    impl["<b>4 · 用 Teal 实现</b><br/>lua/src/battle.tl<br/><b>5 · 测试</b>：lua/test/battle_test.tl"]
+    impl["<b>你的 Teal 代码</b><br/>lua/src/battle.tl"]
     lua["assets/lua/battle.lua<br/>普通 Lua"]
   end
-  runtime["<b>7 · 运行</b>：应用里的一个 LuaRuntime"]
-  contract -- "3 · 生成" --> gdart
-  contract -- "3 · 生成" --> dtl
+  runtime["应用里的一个 LuaRuntime"]
+  contract -- "生成" --> gdart
+  contract -- "生成" --> dtl
   gdart -- "被它使用" --> service
   dtl -- "require" --> impl
   impl -- "类型检查、编译" --> lua
@@ -28,8 +28,18 @@ flowchart TB
   class gdart,dtl,lua generated
 ```
 
-加粗的是你写的，虚线框是每次保存时生成的。应用里只带生成的 Dart 和
-`assets/lua/`；Teal 类型、生成器和 `lua/src` 只留在开发机上。
+加粗的是你写的，虚线框由 `build_runner` 在每次保存时生成。应用里只带生成的 Dart 和 `assets/lua/`；Teal 类型、生成器和 `lua/src` 只留在开发机上。
+
+步骤：
+
+1. **准备**：安装包，运行 `init`。
+2. **编写契约**（Dart）。
+3. **生成代码**：让 `build_runner watch` 一直运行。
+4. **用 Teal 实现。**
+5. **从 Dart 调用。**
+6. **运行。**
+
+脱离应用测试 Lua 侧是可选的，放在[步骤之后](#可选测试-lua-侧)。
 
 ## 1. 准备
 
@@ -121,36 +131,13 @@ return bridge.bindBattleApi(implementation)
 
 - `require("battle_bridge")` 是生成的胶水代码；`bridge.Fighter` 和
   `bridge.BattleApi` 是契约中的类型。
-- `bridge.getHostApi()` 是 Dart 侧，在第 6 步注册。
+- `bridge.getHostApi()` 是 Dart 侧，在第 5 步注册。
 - `bindBattleApi` 在模块加载时检查每个方法是否都在：缺少的方法会按名字报出来。
 
 构建时会对照契约对这个文件做类型检查，并写出 `assets/lua/battle.lua`。类型错误会让构建失败，并给出行号和列号。也可以用纯 Lua
 （`lua/src/battle.lua`），只是没有这些检查。
 
-## 5. 测试 Lua 侧
-
-`lua/test/battle_test.tl`：
-
-```lua
-local bridge = require("battle_bridge")
-bridge.getHostApi().log = function(_: string) end  -- a stand-in for Dart
-
-local battle = require("battle")
-local knight: bridge.Fighter = { name = "knight", attack = 10, defense = 3 }
-local slime: bridge.Fighter = { name = "slime", attack = 2, defense = 4 }
-
-assert(battle.damage(knight, slime) == 6)
-assert(battle.damage(slime, knight) == 0)
-```
-
-```sh
-dart run flutter_lua_bridge_codegen:run           # every *_test.tl under lua/test
-dart run flutter_lua_bridge_codegen:run --watch   # again on every save
-```
-
-它运行在与应用相同的 Lua 上，不需要设备，也不需要 Flutter 构建：这是迭代业务逻辑最快的方式。一个入口只要无错误地返回就算通过。
-
-## 6. 从 Dart 调用
+## 5. 从 Dart 调用
 
 `lib/battle_service.dart`：
 
@@ -218,7 +205,7 @@ sequenceDiagram
   Note over C,S: Lua 出错或返回类型不对时，<br/>在这里抛出 LuaBridgeException
 ```
 
-## 7. 运行
+## 6. 运行
 
 ```sh
 flutter run
@@ -227,6 +214,31 @@ flutter run
 构建钩子会为目标平台编译 Lua 5.4；每个平台的第一次构建会慢一些。`flutter test` 也会为你的本机做同样的事，所以测试里也能加载
 `assets/lua/battle.lua`。release 包里发布的是运行时、生成的 Dart 和
 `assets/lua/`，不包括代码生成器、Teal 或 `lua/src`。
+
+## 可选：测试 Lua 侧
+
+业务逻辑在 Lua 里测试更方便，不需要启动应用。
+
+`lua/test/battle_test.tl`：
+
+```lua
+local bridge = require("battle_bridge")
+bridge.getHostApi().log = function(_: string) end  -- a stand-in for Dart
+
+local battle = require("battle")
+local knight: bridge.Fighter = { name = "knight", attack = 10, defense = 3 }
+local slime: bridge.Fighter = { name = "slime", attack = 2, defense = 4 }
+
+assert(battle.damage(knight, slime) == 6)
+assert(battle.damage(slime, knight) == 0)
+```
+
+```sh
+dart run flutter_lua_bridge_codegen:run           # every *_test.tl under lua/test
+dart run flutter_lua_bridge_codegen:run --watch   # again on every save
+```
+
+它运行在与应用相同的 Lua 上，不需要设备，也不需要 Flutter 构建：这是迭代业务逻辑最快的方式。一个入口只要无错误地返回就算通过。
 
 ## 日常开发
 
