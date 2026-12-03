@@ -263,7 +263,7 @@ try {
   round trip.
 - A generated client takes a `LuaRuntime`, so create it in `setup` and
   expose a Dart function for `call`. The example's
-  [`typed_worker.dart`](../examples/flutter_lua_bridge_example/lib/chapters/typed_worker.dart)
+  [`typed_worker.dart`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/examples/flutter_lua_bridge_example/lib/chapters/typed_worker.dart)
   is a reference: typed arguments and results on the calling isolate, and
   the client's failures with their status. See also
   [A typed contract in a worker](dynamic-lua.md#a-typed-contract-in-a-worker).

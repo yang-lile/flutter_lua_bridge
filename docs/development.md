@@ -2,7 +2,7 @@
 
 How the packages fit together is in [`architecture.md`](architecture.md).
 Rules for changing the code (source ownership, generated files, commits) are
-in [`AGENTS.md`](../AGENTS.md); what each test tier covers is in
+in [`AGENTS.md`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/AGENTS.md); what each test tier covers is in
 [`testing-matrix.md`](testing-matrix.md).
 
 ## SDK
@@ -94,7 +94,24 @@ under `.fvm/` for `.fvmrc`. If the debugger
 cannot attach to Lua Canvas Studio, the task "canvas: build and open
 (tools/dev.sh)" builds it with Xcode and opens it. The other tasks
 (Terminal > Run Task) run the Lua entries and both end-to-end tests; see
-[`examples/flutter_lua_bridge_example/lua/README.md`](../examples/flutter_lua_bridge_example/lua/README.md).
+[`examples/flutter_lua_bridge_example/lua/README.md`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/examples/flutter_lua_bridge_example/lua/README.md).
+
+## Documentation site
+
+The documentation is the mdBook book in `docs/`: `docs/SUMMARY.md` is its
+table of contents and `docs/book.toml` its configuration.
+
+```sh
+python3 tool/check_docs.py   # every page in SUMMARY.md, every link and anchor resolves
+mdbook serve docs            # preview on http://localhost:3000 (mdBook 0.5)
+```
+
+`.github/workflows/docs.yml` builds the book and publishes it to
+<https://yang-lile.github.io/flutter_lua_bridge/> when a
+`flutter_lua_bridge/<version>` tag is pushed, so the site describes the
+release on pub.dev. "Run workflow" on that workflow republishes it from a
+chosen tag or branch. GitHub Pages must be enabled once, with GitHub
+Actions as its source.
 
 ## Publishing
 
@@ -130,7 +147,9 @@ the repository as that version was published. `tool/tag_release.sh` creates
 the tags for the packages named, on the current commit, from the versions
 in their `pubspec.yaml`; push them with `git push origin <tag>...`. Do not
 use `melos publish -t`: its tags are `<package>-v<version>`. The releases
-up to 0.2.0 also have the older tags `release/<version>`. Before publishing, raise `version:` in the
+up to 0.2.0 also have the older tags `release/<version>`. Pushing the
+`flutter_lua_bridge/<version>` tag also publishes the documentation site.
+Before publishing, raise `version:` in the
 packages, their `^` constraints on each other, and the CHANGELOGs. The
 other scripts (`dart run melos run ci:light`, `ci`, `generate`) wrap the
 `tool/` scripts.

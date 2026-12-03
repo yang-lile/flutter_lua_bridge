@@ -18,6 +18,8 @@ if ! command -v "${dart_cmd%% *}" >/dev/null 2>&1; then
   exit 127
 fi
 
+# The documentation: every page in docs/SUMMARY.md, every link resolves.
+python3 -I tool/check_docs.py
 $dart_cmd --suppress-analytics analyze --fatal-infos
 (cd packages/flutter_lua_bridge_codegen_annotation && $dart_cmd --suppress-analytics test)
 (cd packages/flutter_lua_bridge && $dart_cmd --suppress-analytics test test/codecs_test.dart)

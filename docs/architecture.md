@@ -6,7 +6,7 @@
 widget 的包，以及把 Lua 源码压缩包下载成本地源码树的命令行工具
 `flutter_lua_bridge_lua_fetch`（构建钩子本身不联网）。应用在运行期只依赖运行时（用 Lua 写界面时再加 UI 包）；注解由运行时
 再导出；生成器和 `build_runner` 是开发期依赖。运行时不依赖生成器，生成器依赖
-运行时（用它来运行 Teal 编译器）。UI 包的分层规则见 [`AGENTS.md`](../AGENTS.md)。
+运行时（用它来运行 Teal 编译器）。UI 包的分层规则见 [`AGENTS.md`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/AGENTS.md)。
 
 ```mermaid
 flowchart LR
@@ -50,4 +50,4 @@ examples/flutter_lua_bridge_example/
 设计细节见 [`codegen-design.md`](codegen-design.md)。
 
 检查与发布流程见 [`development.md`](development.md)，维护规则见
-[`AGENTS.md`](../AGENTS.md)。
+[`AGENTS.md`](https://github.com/yang-lile/flutter_lua_bridge/blob/main/AGENTS.md)。

@@ -444,5 +444,5 @@ To change the Lua of an installed app without a store release, see
   contract, and `LuaWorker` for scripts that must not block the UI.
 - [Code generator reference](codegen-guide.md): every contract rule,
   `build.yaml` options, interface inheritance, the `run` command.
-- [Example app](../examples/flutter_lua_bridge_example): a card battle game
+- [Example app](https://github.com/yang-lile/flutter_lua_bridge/tree/main/examples/flutter_lua_bridge_example): a card battle game
   with Lua-side tests, a page of script errors and a benchmark.

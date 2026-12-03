@@ -20,9 +20,11 @@ Why describe the API as a contract instead of calling Lua by name:
   it. A missing method is reported by name when the script loads.
 - **Lua is tested without the app**, with the `run` command below.
 
-The price is a `build_runner` step and a fixed set of types (below). For
+The price is a `build_runner` step and a fixed set of types: `bool`,
+`int`, `double`, `String`, enums, data classes, `List<T>`,
+`Map<String, T>` and their nullable forms. For
 what a contract cannot describe, `LuaRuntime` runs Lua directly; see the
-[Runtime API](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/runtime-api.md).
+[Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html).
 
 ```yaml
 dependencies:
@@ -92,65 +94,21 @@ dart run flutter_lua_bridge_codegen:run       # run lua/test without the app
    final damage = battle.calculateDamage(attacker, defender); // int
    ```
 
-## What you write and what is generated
+The client `implements BattleApi`; a failed call throws a
+`LuaBridgeException` whose `status` says what went wrong.
 
-```text
-my_app/
-├── pubspec.yaml                  you      add `assets/lua/` under flutter: assets:
-├── build.yaml                    init     then yours; adds lua/** to the build
-├── tlconfig.lua                  init     then yours; for the editor and `run`
-├── lib/
-│   ├── bridge/
-│   │   ├── battle.dart           you      the contract
-│   │   └── battle.g.dart         builder  BattleApiClient, registerHostApi, codecs
-│   └── ...                       you      app code, and the Dart class implementing HostApi
-├── lua/
-│   ├── src/battle.tl             you      the implementation (.tl or .lua)
-│   ├── test/main.tl, *_test.tl   you      Lua-side tests (init writes main.tl)
-│   └── types/battle_bridge.d.tl  builder  what require("battle_bridge") returns
-└── assets/lua/battle.lua         builder  compiled Lua, the only Lua shipped
-```
+## Documentation
 
-- **You write** the contract, the Lua/Teal implementation of every `@LuaApi`
-  interface, a Dart class implementing every `@DartApi` interface, and the
-  Lua-side tests.
-- **The builder writes** `*.g.dart`, `lua/types/` and `assets/lua/`. Never
-  edit them: a contract change regenerates the first two, a change under
-  `lua/src` regenerates `assets/lua`. Keep `build_runner watch` running while
-  you work, and commit the generated files like any `*.g.dart`, so the app
-  builds without running the generator first.
-- **Not a file**: the `<name>_bridge` Lua module (`bindBattleApi`,
-  `getHostApi`) is embedded in `battle.g.dart` and loaded into the runtime
-  by the client; only its declarations exist under `lua/types/`.
-
-Supported types are `bool`, `int`, `double`, `String`, enums, your own data
-classes, `List<T>`, `Map<String, T>` and their nullable forms.
-
-## Failures
-
-`BattleApiClient implements BattleApi`: a method returns the declared type,
-and a failed call throws `LuaBridgeException`. Its `status` says what went
-wrong:
-
-| `status` | Meaning | Read |
-| --- | --- | --- |
-| `syntax`, `runtime` | The Lua script is wrong | `message`, `traceback` |
-| `type` | A value does not match the contract (`LuaTypeException`) | `path`, `expected`, `actual` |
-| `host` | A Dart function that Lua called threw | `cause` |
-| `memory`, `interrupted` | A limit the application set was reached | |
-
-The part file also contains `battleContractFingerprint`, a hash of the
-contract as a Lua script sees it, for apps that load scripts from a server.
-
-## More
-
-- [Getting started](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/getting-started.md):
-  the whole workflow step by step, with what each step does and why.
-- [Loading Lua at runtime](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/dynamic-lua.md):
-  delivering scripts from a server, the conditions they must meet, and a
-  safe way to swap them in.
-- [Code generator reference](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/codegen-guide.md):
-  generated API, contract rules, interface inheritance, `build.yaml` options,
+- [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html): the whole workflow step by
+  step, which files you write and which are generated, and what each
+  failure means.
+- [Code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html): contract rules,
+  asynchronous methods, interface inheritance, `build.yaml` options,
   `tlconfig.lua`, the `run` command and the bundled Teal compiler.
+- [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html): `LuaRuntime` for what a contract
+  cannot describe.
+- [Loading Lua at runtime](https://yang-lile.github.io/flutter_lua_bridge/dynamic-lua.html): delivering scripts from
+  a server (a technical exploration; read
+  [Store compliance](https://yang-lile.github.io/flutter_lua_bridge/store-compliance.html) first).
 - [Example app](https://github.com/yang-lile/flutter_lua_bridge/tree/main/examples/flutter_lua_bridge_example):
-  a card battle game, a page of script errors and a benchmark.
+  nine chapters, from running Lua to a card battle game.

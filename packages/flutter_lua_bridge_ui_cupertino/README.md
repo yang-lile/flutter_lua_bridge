@@ -54,25 +54,7 @@ dependencies:
       path: packages/flutter_lua_bridge_ui_cupertino
 ```
 
-## Widgets
+## Documentation
 
-`CupertinoActivityIndicator`, `CupertinoButton` (and `.filled`),
-`CupertinoListSection` (and `.insetGrouped`), `CupertinoListTile`,
-`CupertinoNavigationBar`, `CupertinoPageScaffold`,
-`CupertinoSegmentedControl`, `CupertinoSlider`, `CupertinoSwitch` and
-`CupertinoTextField`, with their Flutter argument names. Lua also gets
-`CupertinoColors`.
-
-Differences from Flutter, because of Lua:
-
-- `CupertinoSegmentedControl.children` is a list of
-  `{ value = ..., child = ... }`: Lua tables have no order.
-- `CupertinoColors` holds the light variant of each dynamic color.
-- `CupertinoTextField` takes `text`, as `TextField` does in
-  `flutter_lua_bridge_ui_material`.
-
-## Teal
-
-`lua/types/flb/ui/cupertino.d.tl` and `lua/types/flb/ui/cupertino/prelude.d.tl`
-declare the module and its globals; start Teal scripts with
-`local ui = require("flb.ui.cupertino.prelude")`.
+[Cupertino widgets](../../docs/experiments/ui-cupertino.md) in the repository documentation:
+the widget list and its Teal declarations.

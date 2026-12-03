@@ -1,0 +1,25 @@
+# The documentation site, built with mdBook (https://rust-lang.github.io/mdBook/):
+#
+#   mdbook build docs     # into docs/book/
+#   mdbook serve docs     # preview on http://localhost:3000
+#
+# .github/workflows/docs.yml builds it from each `flutter_lua_bridge/<version>`
+# tag and publishes it to GitHub Pages, so the site matches pub.dev.
+[book]
+title = "flutter_lua_bridge"
+description = "A typed, synchronous Dart/Lua bridge for Flutter."
+authors = ["yang-lile"]
+language = "en"
+src = "."
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/yang-lile/flutter_lua_bridge"
+edit-url-template = "https://github.com/yang-lile/flutter_lua_bridge/edit/main/docs/{path}"
+site-url = "/flutter_lua_bridge/"
+
+[output.html.search]
+enable = true

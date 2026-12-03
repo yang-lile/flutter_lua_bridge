@@ -124,13 +124,26 @@ a separate generator CLI.
 
 ## Documentation rules
 
+- The documentation is a book in `docs/`, built with mdBook
+  (`docs/book.toml`) and published to https://yang-lile.github.io/flutter_lua_bridge/ by
+  `.github/workflows/docs.yml` from each `flutter_lua_bridge/<version>`
+  tag, so the site matches pub.dev. Every page is listed in
+  `docs/SUMMARY.md`, in reading order; a new page goes there too.
+- The root README introduces the packages and links into `docs/`. A
+  package README introduces its package (what it is, how to install it, a
+  short example) and links into the documentation; the long content lives
+  in `docs/`, the experiments' in `docs/experiments/`. Published package
+  READMEs link to the site, since pub.dev shows them; the others use
+  relative links.
+- Links inside `docs/` stay inside it: a file elsewhere in the repository
+  is linked by its GitHub URL. `python3 tool/check_docs.py` (part of
+  `tool/ci_light.sh`) checks the summary and every link and anchor.
 - User documentation leads with the typed contract and its benefits; in
   Dart that path needs only `LuaRuntime.create`, the generated
   `XxxClient.load` / `registerXxx`, and `close`. Every other use of
   `LuaRuntime` and `LuaWorker` lives in `docs/runtime-api.md`. A new
   public member goes there, and into the matching group of the
   `LuaRuntime` class comment.
-
 - `main` is the development branch and may be ahead of pub.dev. The root
   README says so; keep that note, and keep user instructions that fetch
   from this repository (the skill install) on the newest
@@ -140,13 +153,14 @@ a separate generator CLI.
   it, and do not leave `main` in that state across unrelated work.
 - Until 1.0.0 the API is not stable. Mark what breaks in the package
   changelog; no migration guide and no deprecation period are owed.
-- The root README lists every package with its role and status (published
-  or experiment). Update the list, `docs/development.md` and this file
-  when a package is added, published or removed.
+- The root README and `docs/introduction.md` list every package with its
+  role and status (published or experiment). Update both,
+  `docs/SUMMARY.md`, `docs/development.md` and this file when a package
+  is added, published or removed.
 - Platforms are Android, iOS, macOS, Linux and Windows; the web is not
-  supported. The `platforms:` of every package, the root README and the
-  tags on pub.dev must agree.
-- The size figures in the root README are measured, not estimated: an
+  supported. The `platforms:` of every package, the root README,
+  `docs/introduction.md` and the tags on pub.dev must agree.
+- The size figures in `docs/introduction.md` are measured, not estimated: an
   empty `flutter create` app against the same app creating a `LuaRuntime`,
   release builds (`flutter build apk --release --split-per-abi`,
   `flutter build ios --release --no-codesign`). Measure again when the

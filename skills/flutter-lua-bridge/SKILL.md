@@ -157,8 +157,8 @@ try {
 Default to a contract. Apart from `create`, `close` and `loadModule`, use
 the other `LuaRuntime` members (`run`, `eval`, `lua['name']`,
 `lua.function`, `createClass`, `wrap`, coroutines, limits) only for what a
-contract cannot describe, and say why; they are documented in
-`docs/runtime-api.md` of the repository.
+contract cannot describe, and say why; they are documented in the
+[Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html).
 
 ## Failures
 

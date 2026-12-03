@@ -99,7 +99,7 @@ That is all the Dart you write against this package:
 
 A failed call throws a `LuaBridgeException`, whose `status` says what went
 wrong. The whole workflow, step by step, is
-[Getting started](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/getting-started.md).
+[Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html).
 
 ## Without the generator
 
@@ -124,30 +124,17 @@ try {
 Day to day that is `run` / `eval`, `lua['name']` for globals,
 `lua.function` for a Dart function Lua calls, and `toDart()` to copy a
 table. Modules, Dart objects in Lua, coroutines and limits are in the
-[Runtime API](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/runtime-api.md).
+[Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html).
 
-## When to read further
+## Documentation
 
 | You need | Read |
 | --- | --- |
-| A slow or untrusted script must not freeze the UI | [A background isolate](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/runtime-api.md#a-background-isolate) (`LuaWorker`) |
-| Lua waits for a Dart `Future` | [Asynchronous Dart functions](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/runtime-api.md#asynchronous-dart-functions), or `Future` methods in a [contract](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/codegen-guide.md#asynchronous-methods) |
-| Lua delivered from a server | [Loading Lua at runtime](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/dynamic-lua.md), and [Store compliance](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/store-compliance.md) first: it is a technical exploration |
-| Another Lua release | [Lua version](#lua-version) below |
-| A build or install that fails | [Troubleshooting](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/troubleshooting.md) |
+| A slow or untrusted script must not freeze the UI | [A background isolate](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html#a-background-isolate) (`LuaWorker`) |
+| Lua waits for a Dart `Future` | [Asynchronous Dart functions](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html#asynchronous-dart-functions), or `Future` methods in a [contract](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html#asynchronous-methods) |
+| Lua delivered from a server | [Loading Lua at runtime](https://yang-lile.github.io/flutter_lua_bridge/dynamic-lua.html), and [Store compliance](https://yang-lile.github.io/flutter_lua_bridge/store-compliance.html) first: it is a technical exploration |
+| Another Lua release (5.3, 5.4 or 5.5) | [Choosing the Lua source](https://yang-lile.github.io/flutter_lua_bridge/lua-source.html) |
+| A build or install that fails | [Troubleshooting](https://yang-lile.github.io/flutter_lua_bridge/troubleshooting.html) |
 
-## Lua version
-
-Lua 5.3, 5.4 (default) and 5.5 are bundled. Pick one in the workspace root
-`pubspec.yaml`:
-
-```yaml
-hooks:
-  user_defines:
-    flutter_lua_bridge:
-      lua_version: "5.5"
-```
-
-A local source tree works too; the build hook never downloads, and
-`flutter_lua_bridge_lua_fetch` turns a Lua archive into such a tree. See
-[Choosing the Lua source](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/lua-source.md).
+The whole documentation is at
+[yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/).

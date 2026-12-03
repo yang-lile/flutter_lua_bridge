@@ -36,3 +36,6 @@ build/
 
 # FVM Version Cache
 .fvm/
+
+# The documentation site built by mdBook (docs/book.toml).
+/docs/book/

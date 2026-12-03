@@ -1,0 +1,50 @@
+# Builds the documentation site (docs/, mdBook) and publishes it to GitHub
+# Pages. It runs when a release of flutter_lua_bridge is tagged, so the site
+# describes the same version as pub.dev. Run it by hand ("Run workflow",
+# choosing a tag or branch) for the first deployment or to republish.
+#
+# GitHub Pages must be enabled once: Settings → Pages → Source: GitHub Actions.
+name: Documentation site
+on:
+  push:
+    tags: ['flutter_lua_bridge/*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MDBOOK_VERSION: '0.5.4'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the links of the documentation
+        run: python3 tool/check_docs.py
+      - name: Install mdBook
+        run: |
+          url="https://github.com/rust-lang/mdBook/releases/download/v${MDBOOK_VERSION}/mdbook-v${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          mkdir -p "$RUNNER_TEMP/mdbook"
+          curl -sSL "$url" | tar -xz -C "$RUNNER_TEMP/mdbook"
+          echo "$RUNNER_TEMP/mdbook" >> "$GITHUB_PATH"
+      - run: mdbook build docs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/book
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

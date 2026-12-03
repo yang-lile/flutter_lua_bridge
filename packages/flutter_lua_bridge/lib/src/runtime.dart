@@ -158,8 +158,8 @@ class _HostFunction {
 /// **Advanced**: [load] compiles a chunk with its own globals; [loadModule],
 /// [setModule], [module], [preload] and [addSearcher] decide what `require`
 /// finds; [createClass] and [wrap] hand Dart objects to Lua; [memoryLimit]
-/// and [interrupt] bound a script. The Runtime API document of the
-/// repository (`docs/runtime-api.md`) covers each with an example.
+/// and [interrupt] bound a script. The
+/// [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html) covers each with an example.
 ///
 /// Values cross as `null`, `bool`, `int`, `double` and `String`. Tables,
 /// functions, coroutines and userdata arrive as [LuaTable], [LuaFunction],
