@@ -135,7 +135,7 @@ a separate generator CLI.
   page needs both, and an entry in both `SUMMARY.md`. Code blocks are
   identical in both languages. Anchors differ: link a Chinese heading by
   its Chinese slug.
-- Draw a diagram as a ```` ```mermaid ```` block, not ASCII art: the site
+- Draw a diagram as a `mermaid` code block, not ASCII art: the site
   (`docs/mermaid.js`) and GitHub both render it.
 - The root README introduces the packages and links into `docs/`. A
   package README introduces its package (what it is, how to install it, a

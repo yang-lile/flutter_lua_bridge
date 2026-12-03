@@ -104,7 +104,7 @@ Chinese translation in `docs/zh/`, published under `zh/`. Each has a
 has every page of the English one except the Contributing part, at the
 same path; `docs/language.js` adds the English / 中文 link to the menu bar.
 `docs/highlight-dart.js` adds Dart to the highlighter mdBook bundles, and
-`docs/mermaid.js` draws ```` ```mermaid ```` blocks as diagrams, as GitHub
+`docs/mermaid.js` draws `mermaid` code blocks as diagrams, as GitHub
 does (it loads Mermaid from jsDelivr, only on pages that have one).
 
 ```sh
