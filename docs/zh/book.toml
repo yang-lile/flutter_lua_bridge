@@ -1,8 +1,7 @@
 # The Chinese edition of the documentation site. Same pages as the English
-# book in docs/, without the Contributing part. Build it after the English
-# book, which empties docs/book/:
-#
-#   mdbook build docs && mdbook build docs/zh    # into docs/book/ and docs/book/zh/
+# book in docs/, without the Contributing part. Build both with
+# tool/build_docs.sh: the English book must come first, as it empties
+# docs/book/.
 [book]
 title = "flutter_lua_bridge"
 description = "Flutter 的类型化、同步 Dart/Lua 桥。"

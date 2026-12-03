@@ -109,11 +109,12 @@ does (it loads Mermaid from jsDelivr, only on pages that have one).
 
 ```sh
 python3 tool/check_docs.py   # both summaries, every link and anchor, a translation per page
-mdbook build docs && mdbook build docs/zh    # in this order: the first empties docs/book/
-python3 -m http.server -d docs/book 3000     # preview both on http://localhost:3000
+./tool/build_docs.sh          # both books, in order: the English build empties docs/book/
+./tool/build_docs.sh serve    # and preview both on http://localhost:3000
 ```
 
-`mdbook serve docs` previews the English book alone, faster while writing.
+`mdbook serve docs` previews the English book alone, faster while writing;
+it removes the Chinese build, so run the script again afterwards.
 A change to a page goes into its translation in the same commit.
 
 `.github/workflows/docs.yml` builds both books and publishes it to

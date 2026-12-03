@@ -34,10 +34,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mdbook"
           curl -sSL "$url" | tar -xz -C "$RUNNER_TEMP/mdbook"
           echo "$RUNNER_TEMP/mdbook" >> "$GITHUB_PATH"
-      - name: Build the English book, then the Chinese one into docs/book/zh
-        run: |
-          mdbook build docs
-          mdbook build docs/zh
+      - run: ./tool/build_docs.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/book
