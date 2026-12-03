@@ -145,7 +145,21 @@ class _HostFunction {
   final bool pinned;
 }
 
-/// One Lua state and the only entry point to it.
+/// One Lua state.
+///
+/// **With generated code** you call [create] and [close], and pass the
+/// runtime to the generated `XxxClient.load` and `registerXxx`; nothing
+/// else is needed.
+///
+/// **Running Lua directly**: [run] and [eval] run a chunk, `lua['name']`
+/// reads and writes globals ([operator []] and [operator []=]), [function]
+/// turns a Dart function into a Lua one, and [table] creates a table.
+///
+/// **Advanced**: [load] compiles a chunk with its own globals; [loadModule],
+/// [setModule], [module], [preload] and [addSearcher] decide what `require`
+/// finds; [createClass] and [wrap] hand Dart objects to Lua; [memoryLimit]
+/// and [interrupt] bound a script. The Runtime API document of the
+/// repository (`docs/runtime-api.md`) covers each with an example.
 ///
 /// Values cross as `null`, `bool`, `int`, `double` and `String`. Tables,
 /// functions, coroutines and userdata arrive as [LuaTable], [LuaFunction],

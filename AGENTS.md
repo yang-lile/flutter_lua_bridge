@@ -124,6 +124,13 @@ a separate generator CLI.
 
 ## Documentation rules
 
+- User documentation leads with the typed contract and its benefits; in
+  Dart that path needs only `LuaRuntime.create`, the generated
+  `XxxClient.load` / `registerXxx`, and `close`. Every other use of
+  `LuaRuntime` and `LuaWorker` lives in `docs/runtime-api.md`. A new
+  public member goes there, and into the matching group of the
+  `LuaRuntime` class comment.
+
 - `main` is the development branch and may be ahead of pub.dev. The root
   README says so; keep that note, and keep user instructions that fetch
   from this repository (the skill install) on the newest

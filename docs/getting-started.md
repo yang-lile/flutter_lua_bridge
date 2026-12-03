@@ -5,6 +5,11 @@ step it says what to do, what happens, and why. At the end, Dart calls a
 battle formula written in Teal (typed Lua), and that formula calls back into
 Dart, both through generated, type-checked code.
 
+This is the recommended way to use the library, and for most apps the only
+one: everything goes through a typed contract, and in Dart you call four
+things. Running Lua without a contract is described separately in the
+[Runtime API](runtime-api.md); you do not need it to follow this guide.
+
 The examples use a Flutter app named `my_app`. A plain Dart package works
 the same way: use `dart` where the guide says `flutter`, and read the Lua
 source from a file instead of the asset bundle.
@@ -435,6 +440,8 @@ To change the Lua of an installed app without a store release, see
 
 - [Loading Lua at runtime](dynamic-lua.md): delivering scripts from a
   server, the conditions they must meet, and a safe way to swap them in.
+- [Runtime API](runtime-api.md): what `LuaRuntime` offers beyond a
+  contract, and `LuaWorker` for scripts that must not block the UI.
 - [Code generator reference](codegen-guide.md): every contract rule,
   `build.yaml` options, interface inheritance, the `run` command.
 - [Example app](../examples/flutter_lua_bridge_example): a card battle game

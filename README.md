@@ -68,6 +68,13 @@ Lua 5.4, as an empty `flutter create` app against the same app creating a
 
 ## Quick start
 
+The quick start is the recommended way: a typed contract, from which the
+generator writes both sides, so a mismatch between Dart and Lua fails the
+build instead of the app. Why that pays off, and when to run Lua directly
+instead, is on the
+[`flutter_lua_bridge` page](packages/flutter_lua_bridge/README.md#the-usual-way-a-typed-contract);
+the direct way is the [Runtime API](docs/runtime-api.md).
+
 The full walkthrough, with what each step does and why, is
 [Getting started](docs/getting-started.md); when a step fails, see
 [Troubleshooting](docs/troubleshooting.md). In short (Flutter 3.47 or later):
@@ -215,6 +222,7 @@ Other assistants can read the same file as instructions.
 | Document | Content |
 | --- | --- |
 | [`docs/getting-started.md`](docs/getting-started.md) | Step by step: what each step does and why |
+| [`docs/runtime-api.md`](docs/runtime-api.md) | `LuaRuntime` without the generator: modules, Dart objects, coroutines, limits, `LuaWorker` |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | When the install, the build hook or the generator fails |
 | [`docs/dynamic-lua.md`](docs/dynamic-lua.md) | Loading Lua at runtime: conditions, versioning, a safe swap |
 | [`docs/store-compliance.md`](docs/store-compliance.md) | Delivered Lua and the app stores: what is and is not promised |

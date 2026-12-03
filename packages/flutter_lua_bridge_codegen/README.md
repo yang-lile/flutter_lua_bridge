@@ -6,6 +6,24 @@ an API in Dart, implement it in Teal or Lua, and call it with generated, typed
 code in both directions. Teal is compiled by a bundled compiler; no Lua
 toolchain is installed and only Lua is shipped.
 
+Why describe the API as a contract instead of calling Lua by name:
+
+- **The two sides cannot drift apart.** Both are generated from one Dart
+  file; a renamed method or a changed type fails the build, in Dart and in
+  Teal, instead of crashing after release.
+- **Values are checked at the boundary.** A wrong type from Lua is a
+  `LuaTypeException` naming the value (`BattleApi.damage.result`), what
+  was expected and what came back.
+- **Each side sees its own language.** Dart gets a client that
+  `implements` your interface, with data classes and enums converted; Lua
+  gets Teal declarations, so the editor completes it and the build checks
+  it. A missing method is reported by name when the script loads.
+- **Lua is tested without the app**, with the `run` command below.
+
+The price is a `build_runner` step and a fixed set of types (below). For
+what a contract cannot describe, `LuaRuntime` runs Lua directly; see the
+[Runtime API](https://github.com/yang-lile/flutter_lua_bridge/blob/main/docs/runtime-api.md).
+
 ```yaml
 dependencies:
   flutter_lua_bridge: ^0.4.0

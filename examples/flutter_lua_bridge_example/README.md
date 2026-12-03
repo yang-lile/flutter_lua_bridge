@@ -11,6 +11,9 @@ dart run build_runner build   # generated Dart, Teal declarations, assets/lua
 flutter run
 ```
 
+If you only want typed contracts, the recommended way, start at chapter 3:
+chapters 1 and 2 show `LuaRuntime` used directly, without the generator.
+
 Every chapter page shows the Lua source it runs. The app is in Chinese and
 English (the globe button).
 

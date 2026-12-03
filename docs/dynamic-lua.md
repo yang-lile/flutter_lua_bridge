@@ -219,7 +219,7 @@ script, so it may loop, take long or use much memory. What a script may
 *do* is limited by the sandbox and by the `@DartApi` methods you register,
 the same on a `LuaRuntime` and in a `LuaWorker`; a worker adds the time
 limit and keeps the UI isolate free. The two are compared in the
-[package README](../packages/flutter_lua_bridge/README.md#luaruntime-or-luaworker).
+[Runtime API](runtime-api.md#a-background-isolate).
 
 ### A typed contract in a worker
 
