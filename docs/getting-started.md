@@ -9,13 +9,21 @@ contract is in the [Runtime API](runtime-api.md); you don't need it here. A
 plain Dart package works the same way: use `dart` where the guide says
 `flutter`, and read the Lua from a file instead of the asset bundle.
 
-```text
- you write                   build_runner generates            shipped
- lib/bridge/battle.dart ──►  lib/bridge/battle.g.dart     ──►  compiled Dart
-   (the contract)            lua/types/battle_bridge.d.tl
- lua/src/battle.tl      ──►  assets/lua/battle.lua        ──►  an asset
-   (the implementation)
+```mermaid
+flowchart TB
+  s2["<b>2 · Write the contract</b><br/>lib/bridge/battle.dart"]
+  s3["<b>3 · Generate</b> (build_runner)<br/>lib/bridge/battle.g.dart: Dart client, Lua glue<br/>lua/types/battle_bridge.d.tl: Teal types"]
+  s4["<b>4 · Implement it in Teal</b><br/>lua/src/battle.tl, compiled to assets/lua/battle.lua"]
+  s5["<b>5 · Test the Lua side</b><br/>lua/test/battle_test.tl, without the app"]
+  s6["<b>6 · Call it from Dart</b><br/>lib/battle_service.dart"]
+  s7["<b>7 · Run it</b><br/>flutter run"]
+  s2 --> s3 --> s4 --> s5 --> s6 --> s7
+  classDef generated stroke-dasharray: 5 5
+  class s3 generated
 ```
+
+You write every step but the dashed one: `build_runner watch` keeps it up
+to date on every save.
 
 ## 1. Set up
 

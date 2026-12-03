@@ -20,7 +20,7 @@ create-missing = false
 git-repository-url = "https://github.com/yang-lile/flutter_lua_bridge"
 edit-url-template = "https://github.com/yang-lile/flutter_lua_bridge/edit/main/docs/{path}"
 site-url = "/flutter_lua_bridge/"
-additional-js = ["language.js"]
+additional-js = ["language.js", "highlight-dart.js", "mermaid.js"]
 
 [output.html.search]
 enable = true

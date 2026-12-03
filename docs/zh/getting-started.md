@@ -4,13 +4,20 @@
 
 这是使用本库的推荐方式。不用契约直接运行 Lua 的做法见[运行时 API](runtime-api.md)；这里用不到。纯 Dart 包的用法也一样：指南里写 `flutter` 的地方换成 `dart`，并从文件而不是资源包读取 Lua。
 
-```text
- you write                   build_runner generates            shipped
- lib/bridge/battle.dart ──►  lib/bridge/battle.g.dart     ──►  compiled Dart
-   (the contract)            lua/types/battle_bridge.d.tl
- lua/src/battle.tl      ──►  assets/lua/battle.lua        ──►  an asset
-   (the implementation)
+```mermaid
+flowchart TB
+  s2["<b>2 · 编写契约</b><br/>lib/bridge/battle.dart"]
+  s3["<b>3 · 生成代码</b>（build_runner）<br/>lib/bridge/battle.g.dart：Dart 客户端、Lua 胶水代码<br/>lua/types/battle_bridge.d.tl：Teal 类型"]
+  s4["<b>4 · 用 Teal 实现</b><br/>lua/src/battle.tl，编译成 assets/lua/battle.lua"]
+  s5["<b>5 · 测试 Lua 侧</b><br/>lua/test/battle_test.tl，不需要启动应用"]
+  s6["<b>6 · 从 Dart 调用</b><br/>lib/battle_service.dart"]
+  s7["<b>7 · 运行</b><br/>flutter run"]
+  s2 --> s3 --> s4 --> s5 --> s6 --> s7
+  classDef generated stroke-dasharray: 5 5
+  class s3 generated
 ```
+
+除了虚线框，每一步都由你来写；虚线框由 `build_runner watch` 在每次保存时自动更新。
 
 ## 1. 准备
 
