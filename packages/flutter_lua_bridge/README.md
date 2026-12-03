@@ -137,4 +137,5 @@ table. Modules, Dart objects in Lua, coroutines and limits are in the
 | A build or install that fails | [Troubleshooting](https://yang-lile.github.io/flutter_lua_bridge/troubleshooting.html) |
 
 The whole documentation is at
-[yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/).
+[yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/),
+also [in Chinese](https://yang-lile.github.io/flutter_lua_bridge/zh/) (中文).

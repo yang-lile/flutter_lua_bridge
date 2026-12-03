@@ -99,6 +99,8 @@ The client `implements BattleApi`; a failed call throws a
 
 ## Documentation
 
+On the documentation site, also [in Chinese](https://yang-lile.github.io/flutter_lua_bridge/zh/) (中文):
+
 - [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html): the whole workflow step by
   step, which files you write and which are generated, and what each
   failure means.

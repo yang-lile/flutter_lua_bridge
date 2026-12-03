@@ -1,6 +1,6 @@
 name: flutter_lua_bridge_lua_fetch
 description: "Download a Lua source archive, verify its SHA-256 and unpack it into a local tree that the flutter_lua_bridge build hook compiles."
-version: 0.1.0
+version: 0.1.1
 homepage: https://github.com/yang-lile/flutter_lua_bridge
 repository: https://github.com/yang-lile/flutter_lua_bridge
 

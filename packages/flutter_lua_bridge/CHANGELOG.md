@@ -1,3 +1,15 @@
+## 0.4.1
+
+- Documentation only; no change to the API or its behavior.
+- The documentation is a site, [yang-lile.github.io/flutter_lua_bridge](https://yang-lile.github.io/flutter_lua_bridge/), in English
+  and [Chinese](https://yang-lile.github.io/flutter_lua_bridge/zh/), built from each release. The README introduces
+  the package and links into it.
+- The README and the `LuaRuntime` class comment lead with the typed
+  contract, where an app needs only `LuaRuntime.create`, the generated
+  `XxxClient.load` / `registerXxx`, and `close`. Everything else `LuaRuntime`
+  and `LuaWorker` do is in the
+  [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html) page.
+
 ## 0.4.0
 
 - Breaking: `LuaCallResult`, `LuaSuccess`, `LuaFailure`, `LuaErrorKind` and

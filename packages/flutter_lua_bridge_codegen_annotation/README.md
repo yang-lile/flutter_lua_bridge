@@ -13,4 +13,5 @@ contract library needs only that one import.
 Everything else is done by
 [`flutter_lua_bridge_codegen`](https://pub.dev/packages/flutter_lua_bridge_codegen);
 see [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html) and the
-[code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html#contract-rules).
+[code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html#contract-rules)
+(both also [in Chinese](https://yang-lile.github.io/flutter_lua_bridge/zh/), 中文).

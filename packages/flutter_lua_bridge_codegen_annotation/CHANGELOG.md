@@ -1,3 +1,8 @@
+## 0.3.1
+
+- Documentation only. The README links to the
+  [documentation site](https://yang-lile.github.io/flutter_lua_bridge/), in English and Chinese.
+
 ## 0.3.0
 
 - Breaking: `LuaOptimization` and `LuaApi.optimization` are removed with the

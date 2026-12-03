@@ -1,3 +1,8 @@
+## 0.1.2
+
+- Documentation only. The README is short and links to the package's page
+  in `docs/experiments/`, part of the documentation site.
+
 ## 0.1.1
 
 - Requires `flutter_lua_bridge` 0.4.0.

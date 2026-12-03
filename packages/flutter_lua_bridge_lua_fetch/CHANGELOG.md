@@ -1,3 +1,8 @@
+## 0.1.1
+
+- Documentation only. The README is short and links to the package's page
+  in `docs/experiments/`, part of the documentation site.
+
 ## 0.1.0
 
 - First release: `fetchLuaSource` and the `flutter_lua_bridge_lua_fetch`

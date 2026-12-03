@@ -1,3 +1,11 @@
+## 0.4.1
+
+- Documentation only; the generated code is the same.
+- The README says what a typed contract gives you, and links to the
+  documentation site, in English and Chinese:
+  [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html) and the
+  [code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html).
+
 ## 0.4.0
 
 - Breaking: the safety levels `O1`, `O2` and `O3` are removed. Every
