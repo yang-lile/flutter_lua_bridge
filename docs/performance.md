@@ -23,8 +23,12 @@ of this repository.
   silicon CPU, measured on 15 December 2026.
 - Every other engine is at the latest version that resolves on that Flutter
   release; a package that does not is left out.
-- Each time is the median of the runs that fit in 1.5 seconds (at least 7)
-  after a warm-up.
+- The whole set was measured in ten rounds, each in a new process. In a
+  round, a workload runs for 1.5 seconds (at least 7 times) after a
+  warm-up; each time below is the median of the medians of the rounds.
+  Timings vary from run to run on a machine in normal use: the
+  [report](https://github.com/yang-lile/script_engine_benchmarks/blob/main/results/REPORT.md)
+  has the lowest and the highest sample behind each number.
 - The app size is what the engine adds to the smallest macOS app that uses
   it, installed, in a release build that holds both arm64 and x86_64 code.
   A phone app holds one architecture, so expect about half.
@@ -35,39 +39,39 @@ Lower is better.
 
 | Engine | Runs | Start-up | `fib(25)` | Loop, 1M | String, 10k parts | Sort 10k | Map, 10k | Dart calls script | Script calls Dart | App size |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dart compiled with the app | the baseline | | 0.38 ms | 0.64 ms | 0.66 ms | 2.27 ms | 1.62 ms | 17 ns | 1 ns | |
-| **[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge)** | Lua 5.4 in C, FFI | 35 µs | 3.4 ms | 5.2 ms | 1.64 ms | 2.43 ms | 2.81 ms | 254 ns | 272 ns | +0.78 MB |
-| [`jsf`](https://pub.dev/packages/jsf) 1.2.1 | QuickJS, FFI | 401 µs | 4.5 ms | 12.0 ms | 0.78 ms | 3.46 ms | 1.74 ms | 3.4 µs | 2.7 µs | +2.37 MB |
-| [`flutter_js`](https://pub.dev/packages/flutter_js) 0.8.7 | JavaScriptCore, FFI | 341 µs | 5.3 ms | 35.4 ms | 1.17 ms | 2.49 ms | 2.90 ms | 1.1 µs | 1.1 µs | +0.30 MB |
-| [`fjs`](https://pub.dev/packages/fjs) 3.3.2 | QuickJS in Rust, FFI | 141 µs | 15.9 ms | 44.1 ms | 2.09 ms | 6.74 ms | 4.62 ms | 3.9 µs | asynchronous only | +16.5 MB |
-| [`dart_eval`](https://pub.dev/packages/dart_eval) 1.0.2 | bytecode VM in Dart | 9.9 ms from source, 0.48 ms precompiled | 12.8 ms | 60.4 ms | 3.74 ms | 6.60 ms | 9.50 ms | 552 ns | 808 ns | +19.3 MB |
-| [`lua_dardo_plus`](https://pub.dev/packages/lua_dardo_plus) 0.3.1 | Lua 5.3 VM in Dart | 88 µs | 134 ms | 216 ms | 4.87 ms | 15.2 ms | 7.85 ms | 490 ns | 646 ns | +1.10 MB |
-| [`hetu_script`](https://pub.dev/packages/hetu_script) 0.8.0 | bytecode VM in Dart | 3.7 ms | 132 ms | 367 ms | 13.1 ms | 12.7 ms | 18.6 ms | 385 ns | 596 ns | +5.26 MB |
-| [`js_interpreter`](https://pub.dev/packages/js_interpreter) 0.0.5 | JavaScript VM in Dart | 387 µs | 3.77 s | 245 ms | 25.1 ms | 1.94 s | 18.7 ms | 22.2 µs | 1.0 µs | +4.43 MB |
-| [`d4rt`](https://pub.dev/packages/d4rt) 0.2.6 | tree-walking interpreter in Dart | 136 µs | 4.67 s | 649 ms | 46.4 ms | 45.0 ms | 15.7 ms | 5.4 µs | 2.0 µs | +10.8 MB |
+| Dart compiled with the app | the baseline | | 0.40 ms | 0.65 ms | 0.65 ms | 2.31 ms | 1.52 ms | 16 ns | 1 ns | |
+| **[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge)** | Lua 5.4 in C, FFI | 35 µs | 3.4 ms | 5.3 ms | 1.74 ms | 2.69 ms | 3.02 ms | 293 ns | 302 ns | +0.80 MB |
+| [`jsf`](https://pub.dev/packages/jsf) 1.2.1 | QuickJS, FFI | 464 µs | 5.6 ms | 13.8 ms | 0.97 ms | 4.12 ms | 1.90 ms | 3.7 µs | 2.8 µs | +2.37 MB |
+| [`flutter_js`](https://pub.dev/packages/flutter_js) 0.8.7 | JavaScriptCore, FFI | 344 µs | 5.2 ms | 36.3 ms | 1.19 ms | 2.57 ms | 2.99 ms | 1.1 µs | 1.0 µs | +0.29 MB |
+| [`fjs`](https://pub.dev/packages/fjs) 3.3.2 | QuickJS in Rust, FFI | 157 µs | 17.4 ms | 45.9 ms | 2.24 ms | 7.46 ms | 4.72 ms | 4.2 µs | asynchronous only | +16.5 MB |
+| [`dart_eval`](https://pub.dev/packages/dart_eval) 1.0.2 | bytecode VM in Dart | 8.9 ms from source, 489 µs precompiled | 12.9 ms | 64.3 ms | 3.82 ms | 6.75 ms | 8.55 ms | 579 ns | 833 ns | +19.3 MB |
+| [`lua_dardo_plus`](https://pub.dev/packages/lua_dardo_plus) 0.3.1 | Lua 5.3 VM in Dart | 94 µs | 143 ms | 219 ms | 4.70 ms | 15.4 ms | 7.40 ms | 442 ns | 540 ns | +1.10 MB |
+| [`hetu_script`](https://pub.dev/packages/hetu_script) 0.8.0 | bytecode VM in Dart | 4.1 ms | 140 ms | 391 ms | 12.3 ms | 13.1 ms | 19.9 ms | 388 ns | 638 ns | +5.26 MB |
+| [`js_interpreter`](https://pub.dev/packages/js_interpreter) 0.0.5 | JavaScript VM in Dart | 415 µs | 4.18 s | 236 ms | 24.9 ms | 1.97 s | 18.4 ms | 22 µs | 1.0 µs | +4.43 MB |
+| [`d4rt`](https://pub.dev/packages/d4rt) 0.2.6 | tree-walking interpreter in Dart | 156 µs | 4.99 s | 683 ms | 49.6 ms | 51.2 ms | 17.2 ms | 5.8 µs | 2.0 µs | +10.8 MB |
 
 [`flutter_js_runtime`](https://pub.dev/packages/flutter_js_runtime) 1.1.0
-measures the same as `flutter_js`, and adds 0.21 MB.
+measures the same as `flutter_js`, and adds 0.20 MB.
 
 Memory for one loaded engine, as growth of the resident set of a command
 line program (approximate; not measured for the JavaScript plugins):
-`flutter_lua_bridge` 66 KB, `lua_dardo_plus` 149 KB, `d4rt` 251 KB,
-`js_interpreter` 889 KB, `dart_eval` 1.2 to 2.1 MB, `hetu_script` 2.3 MB.
+`flutter_lua_bridge` 65 KB, `lua_dardo_plus` 149 KB, `d4rt` 250 KB,
+`js_interpreter` 886 KB, `dart_eval` 1.1 to 2.1 MB, `hetu_script` 2.2 MB.
 
 ## What the numbers say
 
 - **Crossing between Dart and the script is where the bridge leads**: a
-  call in either direction costs about a quarter of a microsecond, 4 to 13
-  times less than the JavaScript engines. Code that calls across often (UI
+  call in either direction costs about 0.3 microseconds, 3 to 15 times less
+  than the JavaScript engines that run through FFI. Code that calls across often (UI
   callbacks, game rules, formulas) gains the most.
 - **Start-up is the fastest measured**, 35 microseconds for a runtime with
   the script loaded, so a runtime per screen or per task is affordable.
 - **Inside the script, the C engines are in one group**. Lua is the fastest
   on recursive calls and on the integer loop and ties on sorting; QuickJS
-  takes about half the time to build a string and 40% less for the hash
+  takes about 45% less time to build a string and 40% less for the hash
   map.
-- **Engines written in Dart are slower on work inside the script**, from 3
-  times (`dart_eval`) to several hundred times. They need no native code,
+- **Engines written in Dart are slower on work inside the script**, from 2
+  to 13 times (`dart_eval`) to more than a thousand times. They need no native code,
   which matters where native code cannot ship.
 - **Size**: the bridge adds 0.8 MB with both architectures, the Lua VM
   included. Only the packages that use the JavaScriptCore of the system add
