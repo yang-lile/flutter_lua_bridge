@@ -9,6 +9,7 @@
 - [运行时 API](runtime-api.md)
 - [选择 Lua 源码](lua-source.md)
 - [问题排查](troubleshooting.md)
+- [与其他引擎的性能对比](performance.md)
 - [配合 AI 助手使用](ai-assistant.md)
 
 # 运行时下发 Lua

@@ -9,6 +9,7 @@
 - [Runtime API](runtime-api.md)
 - [Choosing the Lua source](lua-source.md)
 - [Troubleshooting](troubleshooting.md)
+- [Performance compared with other engines](performance.md)
 - [Using it with an AI assistant](ai-assistant.md)
 
 # Lua delivered at runtime
