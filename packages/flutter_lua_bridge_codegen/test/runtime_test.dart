@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:test/test.dart';
@@ -17,6 +18,10 @@ class TestCallbacks implements CallbacksApi {
     onNotify?.call();
     messages.add(message);
   }
+
+  @override
+  Uint8List reverse(Uint8List value) =>
+      Uint8List.fromList(value.reversed.toList());
 }
 
 const payload = Payload(
@@ -37,6 +42,8 @@ String script({
   String text = 'return value',
   String add = 'return a + b',
   String notify = 'callbacks.notify(message)',
+  String bytes = 'return value',
+  String digest = 'return #parts > 0 and table.concat(parts) or nil',
 }) =>
     '''
 local bridge = require("values_bridge")
@@ -48,6 +55,8 @@ return bridge.bindValuesApi({
   text = function(value) $text end,
   add = function(a, b) $add end,
   notify = function(message) $notify end,
+  bytes = function(value) $bytes end,
+  digest = function(parts) $digest end,
 })
 ''';
 
@@ -84,6 +93,32 @@ void main() {
     expect(api.text(null), isNull);
     expect(api.text(payload.text), payload.text);
     expect(api.add(10, b: 20), 30);
+  });
+  test('copies bytes as Lua strings, whatever they hold', () {
+    final blob = Uint8List.fromList([0, 255, 254, 65, 0]);
+    final ascii = Uint8List.fromList('plain'.codeUnits);
+    expect(api.bytes(blob), blob);
+    // Bytes that happen to be text are bytes all the same.
+    expect(api.bytes(ascii), ascii);
+    expect(api.bytes(Uint8List(0)), isEmpty);
+    expect(api.digest([blob, ascii]), [...blob, ...ascii]);
+    expect(api.digest([]), isNull);
+    // Lua sees a string, and Dart receives one from Lua as bytes.
+    load(script(bytes: 'return string.pack("<I2", #value)'));
+    expect(api.bytes(blob), [5, 0]);
+    load(script(bytes: 'return callbacks.reverse(value)'));
+    expect(api.bytes(blob), blob.reversed);
+    load(script(bytes: 'return 42'));
+    expect(
+      () => api.bytes(blob),
+      throwsA(
+        isA<LuaTypeException>().having(
+          (e) => e.message,
+          'message',
+          contains('Lua string'),
+        ),
+      ),
+    );
   });
   test('copies nested collections, including empty arrays and maps', () {
     checkPayload(api.team([payload]).single);

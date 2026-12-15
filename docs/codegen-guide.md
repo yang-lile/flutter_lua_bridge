@@ -58,8 +58,11 @@ error raised while the module runs, or "BattleApi.damage is missing".
 
 Data classes are your own classes: one unnamed constructor whose parameters
 are all required (nullable ones too) and each initialise a final field of the
-same name. Supported types are `bool`, `int`, `double`, `String`, simple
-enums, data classes, `List<T>`, `Map<String, T>` and their nullable forms.
+same name. Supported types are `bool`, `int`, `double`, `String`,
+`Uint8List`, simple enums, data classes, `List<T>`, `Map<String, T>` and
+their nullable forms. A `Uint8List` is a Lua string holding those bytes
+(`string` in Teal): use it for binary data such as the result of
+`string.pack`, which a `String` cannot hold.
 Unsupported contracts fail the build with a message that points at the
 declaration.
 

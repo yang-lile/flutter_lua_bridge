@@ -239,6 +239,11 @@ class _Reader {
     if (type.isDartCoreDouble) return BridgeType('double', nullable: nullable);
     if (type.isDartCoreBool) return BridgeType('bool', nullable: nullable);
     if (type.isDartCoreString) return BridgeType('String', nullable: nullable);
+    // Bytes are a Lua string: the only type of dart:typed_data in a contract.
+    if (type.element.name == 'Uint8List' &&
+        type.element.library.uri.toString() == 'dart:typed_data') {
+      return BridgeType('Uint8List', nullable: nullable);
+    }
     if (type.isDartCoreList || type.isDartCoreMap) {
       if (type.isDartCoreMap &&
           (!type.typeArguments.first.isDartCoreString ||

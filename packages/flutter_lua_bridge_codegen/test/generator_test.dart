@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 
 const _import =
     "import 'dart:async';\n"
+    "import 'dart:typed_data';\n"
     "import 'package:flutter_lua_bridge_codegen_annotation/flutter_lua_bridge_codegen_annotation.dart';";
 
 /// One contract to resolve. Every case is declared while `main` runs, and
@@ -225,6 +226,26 @@ class Score {
     expect(emitTeal(schema), contains('function(integer, integer): integer'));
   });
 
+  final bytes = parse(
+    'Uint8List pack(Uint8List value, {required List<Uint8List> parts});'
+    'Uint8List? find(Map<String, Uint8List> files);',
+  );
+  test('reads Uint8List as the bytes of a Lua string', () async {
+    final schema = (await bytes.schema())!;
+    final dart = emitDart(schema);
+    expect(dart, contains('bridgeBytes'));
+    expect(dart, contains('bridgeList(bridgeBytes)'));
+    expect(dart, contains('bridgeNullable(bridgeBytes)'));
+    expect(dart, contains('Uint8List pack(Uint8List value'));
+    expect(
+      emitTeal(schema),
+      allOf(
+        contains('pack: function(string, {string}): string'),
+        contains('find: function({string: string}): string'),
+      ),
+    );
+  });
+
   final renamed = parse('@LuaName("finish") int end();');
   final keyword = parse('int end();');
   test('allows explicit renaming of Lua keywords in Dart members', () async {
@@ -305,6 +326,8 @@ abstract interface class Base { int get size; int add(int value); }
     'FutureOr': 'FutureOr<int> get_();',
     'Stream': 'Stream<int> get_();',
     'dynamic': 'dynamic get_();',
+    'typed data other than bytes': 'Float64List get_();',
+    'a list of integers as bytes': 'void get_(Int8List value);',
     'Object': 'Object get_();',
     'nullable array elements': 'List<int?> get_();',
     'nullable map values': 'Map<String, int?> get_();',

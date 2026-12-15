@@ -1,3 +1,10 @@
+## 0.5.0
+
+- `Uint8List` is a contract type: the bytes of a Lua string (`string` in
+  Teal), for binary data that a `String` cannot hold. Parameters, results,
+  fields of data classes, list elements and map values. The generated code
+  uses `bridgeBytes`, so it requires `flutter_lua_bridge` 0.5.0.
+
 ## 0.4.1
 
 - Documentation only; the generated code is the same.

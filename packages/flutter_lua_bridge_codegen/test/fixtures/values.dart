@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 
 part 'values.g.dart';
@@ -38,10 +40,13 @@ abstract class ValuesApi {
   String? text(String? value);
   int add(int a, {required int b});
   void notify(String message);
+  Uint8List bytes(Uint8List value);
+  Uint8List? digest(List<Uint8List> parts);
 }
 
 @DartApi(module: 'callbacks')
 abstract class CallbacksApi {
   Payload echo(Payload value);
   void notify(String message);
+  Uint8List reverse(Uint8List value);
 }
