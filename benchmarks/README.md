@@ -2,6 +2,12 @@
 
 What the framework costs, as numbers that a change can be compared against.
 
+These numbers compare the framework only with itself: they are taken in debug
+mode and are not for quoting. For a comparison with other script engines, in
+release mode, see
+[`script_engine_benchmarks`](https://github.com/yang-lile/script_engine_benchmarks)
+and its [report with charts](https://yang-lile.github.io/script_engine_benchmarks/).
+
 ```sh
 FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh            # numbers next to the baseline
 FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh --check    # fail when one is 1.5x slower
