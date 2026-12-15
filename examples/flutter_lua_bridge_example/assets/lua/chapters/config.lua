@@ -27,6 +27,15 @@ function moving_average(prices, window)
   return result
 end
 
+-- A string holds any bytes, not only text: an order as 4 bytes of id and 8
+-- of total. Dart reads the bytes with luaBytes().
+function order_record(id, total)
+  return string.pack("<I4d", id, total)
+end
+
+-- print goes to Dart: to the onPrint of the runtime, or to Dart's print.
+print("config loaded", shop_name, page_size)
+
 -- A function Dart calls with arguments.
 function greeting(name, visits)
   if visits > 1 then

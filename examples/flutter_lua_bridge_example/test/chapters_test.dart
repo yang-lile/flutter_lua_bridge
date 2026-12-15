@@ -72,6 +72,9 @@ void main() {
       'regions: [华东, 华南]',
       'name_bytes = 10, name_characters = 6',
       'moving_average(prices, 3) = [12.0, 13.0, 14.0, 15.333333333333334]',
+      'order_record(7, 99.5) = 12 bytes: id 7, total 99.5',
+      'printed = (config loaded | Lua 小店 | 12)',
+      'a syntax error in draft.lua is at draft.lua:2',
       'greeting("Ada", 1) = 你好，Ada，欢迎来到 Lua 小店',
       'greeting("Ada", 3) = 欢迎回来，Ada！这是第 3 次光临 Lua 小店',
     ]) {

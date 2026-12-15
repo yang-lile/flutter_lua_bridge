@@ -14,7 +14,9 @@ const _asset = 'assets/lua/chapters/config.lua';
 /// one line per value.
 Future<List<String>> readConfig() async {
   final source = await rootBundle.loadString(_asset);
-  final lua = LuaRuntime.create();
+  // What the script prints arrives here instead of the standard output.
+  final printed = <String>[];
+  final lua = LuaRuntime.create(onPrint: printed.add);
   try {
     lua.run(source, name: '@$_asset');
 
@@ -37,6 +39,19 @@ Future<List<String>> readConfig() async {
     final smoothed = (average.call([prices, 3]).single as LuaTable)
         .toFloat64List();
 
+    // A Lua string that is not text arrives as bytes.
+    final record = lua['order_record'] as LuaFunction;
+    final order = ByteData.sublistView(luaBytes(record.call([7, 99.5]).single));
+
+    // A failure says in which chunk and on which line it was raised.
+    String where;
+    try {
+      lua.run('local total = 0\nreturn total +', name: '=draft.lua');
+      where = 'no error';
+    } on LuaBridgeException catch (error) {
+      where = '${error.source}:${error.line}';
+    }
+
     return [
       'shop_name = $shopName',
       'page_size = $pageSize',
@@ -45,6 +60,11 @@ Future<List<String>> readConfig() async {
       'name_bytes = ${lua['name_bytes']}, '
           'name_characters = ${lua['name_characters']}',
       'moving_average(prices, 3) = $smoothed',
+      'order_record(7, 99.5) = ${order.lengthInBytes} bytes: '
+          'id ${order.getUint32(0, Endian.little)}, '
+          'total ${order.getFloat64(4, Endian.little)}',
+      'printed = ${printed.map((line) => line.replaceAll('\t', ' | '))}',
+      'a syntax error in draft.lua is at $where',
       'greeting("Ada", 1) = $first',
       'greeting("Ada", 3) = $again',
     ];
