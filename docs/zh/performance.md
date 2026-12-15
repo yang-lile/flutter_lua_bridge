@@ -19,7 +19,7 @@
 | 引擎 | 运行方式 | 启动 | `fib(25)` | 100 万次循环 | 拼接 1 万段字符串 | 排序 1 万个整数 | 哈希表 1 万次读写 | Dart 调脚本 | 脚本调 Dart | 应用体积 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 编译进应用的 Dart | 基线 | | 0.37 ms | 0.62 ms | 0.64 ms | 2.28 ms | 1.41 ms | 15 ns | 1 ns | |
-| **[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge)** | C 实现的 Lua 5.4，FFI | 32 µs | 2.9 ms | 4.5 ms | 1.57 ms | 2.45 ms | 2.66 ms | 242 ns | 234 ns | +0.80 MB |
+| **[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge)** | C 实现的 Lua 5.4，FFI | 32 µs | 2.9 ms | 4.5 ms | 1.57 ms | 2.45 ms | 2.66 ms | 243 ns | 234 ns | +0.80 MB |
 | [`jsf`](https://pub.dev/packages/jsf) 1.2.1 | QuickJS，FFI | 412 µs | 4.5 ms | 11.9 ms | 0.79 ms | 3.42 ms | 1.71 ms | 3.1 µs | 2.6 µs | +2.37 MB |
 | [`flutter_js`](https://pub.dev/packages/flutter_js) 0.8.7 | JavaScriptCore，FFI | 328 µs | 4.8 ms | 35.3 ms | 1.15 ms | 2.51 ms | 2.86 ms | 1.1 µs | 1.0 µs | +0.29 MB |
 | [`fjs`](https://pub.dev/packages/fjs) 3.3.2 | Rust 封装的 QuickJS，FFI | 139 µs | 15.9 ms | 43.8 ms | 2.10 ms | 6.75 ms | 4.56 ms | 4.0 µs | 只有异步方式 | +16.5 MB |
