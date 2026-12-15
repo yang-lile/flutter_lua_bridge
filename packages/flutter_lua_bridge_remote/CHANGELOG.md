@@ -1,6 +1,10 @@
 ## 0.1.3
 
 - Requires `flutter_lua_bridge` 0.5.0.
+- The default runtime of `RemoteLuaView` has a time limit of half a second
+  per call into Lua, next to its memory limit: a delivered script that
+  loops is stopped, marked bad, and the view falls back to the last good
+  version.
 
 ## 0.1.2
 

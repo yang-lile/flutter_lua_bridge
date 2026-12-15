@@ -92,5 +92,8 @@ The SHA-256 sums detect damaged or partial downloads. They do not prove
 who wrote the bundle: anyone who can change `bundle.json` can change the
 sums. Serve bundles over HTTPS, and check a signature of `bundle.json` in
 `verify` when the scripts must come from you. Lua code runs with the
-standard libraries the runtime was created with; give `createRuntime` a
-memory limit and only the libraries the scripts need.
+standard libraries the runtime was created with. The default runtime has
+a 32 MB memory limit and a time limit of half a second per call into Lua,
+so a script that loops is stopped and treated as a bad version; a runtime
+you create in `createRuntime` should set both, and load only the libraries
+the scripts need.

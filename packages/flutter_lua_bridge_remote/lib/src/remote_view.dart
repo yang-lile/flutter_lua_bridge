@@ -48,7 +48,9 @@ class RemoteLuaView extends StatefulWidget {
   final LuaBundleLoader loader;
 
   /// Creates a runtime per version; the view closes it. The default has a
-  /// 32 MB memory limit.
+  /// 32 MB memory limit and lets one call into Lua (building the view, an
+  /// event handler) run for half a second: a delivered script that loops
+  /// fails like any other broken version instead of freezing the app.
   final LuaRuntimeFactory createRuntime;
 
   /// As [LuaView.libraries]. Their names are the libraries a bundle may
@@ -75,7 +77,10 @@ class RemoteLuaView extends StatefulWidget {
   State<RemoteLuaView> createState() => _RemoteLuaViewState();
 }
 
-LuaRuntime _defaultRuntime() => LuaRuntime.create(memoryLimit: 32 << 20);
+LuaRuntime _defaultRuntime() => LuaRuntime.create(
+  memoryLimit: 32 << 20,
+  timeLimit: const Duration(milliseconds: 500),
+);
 
 class _RemoteLuaViewState extends State<RemoteLuaView> {
   LoadedLuaBundle? _bundle;

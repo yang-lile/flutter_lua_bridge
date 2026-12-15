@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:flutter_lua_bridge_remote/flutter_lua_bridge_remote.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,6 +98,48 @@ void main() {
       expect(versions.good, ['1.0.0']);
     },
   );
+
+  testWidgets('a version that never returns is stopped and falls back', (
+    tester,
+  ) async {
+    final good = LuaBundleLoader(
+      source: MemoryBundleSource(bundleFiles('1.0.0', labelApp('good'))),
+      cacheDirectory: cache,
+    );
+    await tester.runAsync(() async {
+      await good.load();
+      await good.markGood('1.0.0');
+    });
+    final looping = LuaBundleLoader(
+      source: MemoryBundleSource(
+        bundleFiles('2.0.0', {
+          'app': 'return App { view = function() while true do end end }',
+        }),
+      ),
+      cacheDirectory: cache,
+    );
+    final errors = <Object>[];
+    await tester.pumpWidget(
+      host(
+        RemoteLuaView(
+          loader: looping,
+          onError: (error, stack) => errors.add(error),
+        ),
+      ),
+    );
+    await settle(tester, find.text('good'));
+    expect(find.text('good'), findsOneWidget);
+    expect(
+      errors.single,
+      isA<LuaBridgeException>().having(
+        (e) => e.status,
+        'status',
+        LuaStatus.interrupted,
+      ),
+    );
+    final versions = (await tester.runAsync(looping.versions))!;
+    expect(versions.bad, ['2.0.0']);
+  });
 
   testWidgets('the packed example bundle runs from a directory', (
     tester,
