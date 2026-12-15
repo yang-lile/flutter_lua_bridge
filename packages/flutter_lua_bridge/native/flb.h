@@ -174,11 +174,22 @@ typedef void (*flb_host_call)(flb_state *state, int64_t function_id,
 typedef void (*flb_host_release)(flb_state *state, int64_t id,
                                   int32_t is_object);
 
+/*
+ * Called with each line that Lua code prints with `print`, without the line
+ * break: the arguments converted as `tostring` does and joined with tabs.
+ * The bytes are valid during the call only. Must not call back into flb.
+ */
+typedef void (*flb_host_print)(flb_state *state, const char *line,
+                                size_t length);
+
 typedef struct flb_options {
   uint32_t libraries;         /* FLB_LIB_* mask */
   size_t memory_limit;        /* bytes, 0 for no limit */
   flb_host_call call;        /* may be NULL if no host function is created */
   flb_host_release release;  /* may be NULL */
+  /* NULL keeps the `print` of Lua, which writes to the standard output of
+   * the process. Used only when FLB_LIB_BASE is loaded. */
+  flb_host_print print;
 } flb_options;
 
 /* ---- Library ----------------------------------------------------------- */
@@ -216,6 +227,17 @@ FLB_API void flb_state_release(void *state);
 
 /* Details of the last failed call on this state. Valid until the next call. */
 FLB_API const char *flb_error_message(const flb_state *state, size_t *length);
+/*
+ * Where the last error was raised: the chunk name as Lua shows it in
+ * messages (`config.lua`, `[string "..."]`), not NUL terminated, and the
+ * line, counted from 1. Taken from the position that starts the message
+ * (`source:line: text`), which is also what a syntax error has; otherwise
+ * from the innermost Lua function that was running, as for an error object
+ * that is not a string or an interruption. NULL, with `line` 0, when no Lua
+ * code was involved. Valid until the next call on the state.
+ */
+FLB_API const char *flb_error_source(const flb_state *state, size_t *length,
+                                       int32_t *line);
 FLB_API const char *flb_error_traceback(const flb_state *state,
                                           size_t *length);
 /* The id given to flb_fail when the error came from a host function that was

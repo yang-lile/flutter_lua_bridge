@@ -117,6 +117,8 @@ void main() {
         isA<LuaBridgeException>()
             .having((e) => e.status, 'status', LuaStatus.runtime)
             .having((e) => e.message, 'message', contains('bad move'))
+            .having((e) => e.source, 'source', isNotNull)
+            .having((e) => e.line, 'line', greaterThan(0))
             .having((e) => e.traceback, 'traceback', contains('traceback')),
       ),
     );

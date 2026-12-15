@@ -181,6 +181,10 @@ struct flb_state {
   char *traceback;
   size_t traceback_length;
   int64_t host_error_id;
+  /* The innermost Lua function that was running when the last error was
+   * raised: where it is, when the message does not say. */
+  char raised_source[LUA_IDSIZE];
+  int raised_line;
   /* The last failure raised by a host function, to recognise it when the
    * same error string comes back to the host. */
   char *host_failure;
@@ -547,6 +551,7 @@ static void clear_error(flb_state *S) {
   S->message_length = 0;
   S->traceback_length = 0;
   S->host_error_id = 0;
+  S->raised_line = 0;
   S->status = FLB_OK;
   S->override_status = 0;
 }
@@ -604,6 +609,80 @@ static int fail(flb_state *S, int status, const char *message) {
 const char *flb_error_message(const flb_state *state, size_t *length) {
   if (length) *length = state ? state->message_length : 0;
   return (state && state->message) ? state->message : "";
+}
+
+/* Remembers the line that the innermost Lua function of `L` is running. */
+static void record_raised(flb_state *S, lua_State *L) {
+  lua_Debug ar;
+  int level;
+  S->raised_line = 0;
+  for (level = 0; level < 32 && lua_getstack(L, level, &ar); level++) {
+    if (lua_getinfo(L, "Sl", &ar) && ar.currentline > 0) {
+      memcpy(S->raised_source, ar.short_src, LUA_IDSIZE);
+      S->raised_source[LUA_IDSIZE - 1] = '\0';
+      S->raised_line = ar.currentline;
+      return;
+    }
+  }
+}
+
+/*
+ * The position that starts a message of Lua, `source:line: text`: the
+ * length of the source and the line, or 0 when the message has none. A
+ * source is a chunk name as Lua shortens it: `[string "..."]`, or a name
+ * without a space.
+ */
+static size_t message_position(const char *message, size_t length, int *line) {
+  size_t i = 0, end;
+  int value = 0;
+  if (length > 9 && memcmp(message, "[string \"", 9) == 0) {
+    for (i = 9; i + 2 < length; i++) {
+      if (message[i] == '\n') return 0;
+      if (message[i] == '"' && message[i + 1] == ']' && message[i + 2] == ':') break;
+    }
+    if (i + 2 >= length) return 0;
+    i += 2;
+  } else {
+    for (;; i++) {
+      if (i >= length || i >= LUA_IDSIZE || message[i] == ' ' || message[i] == '\n') {
+        return 0;
+      }
+      if (message[i] == ':' && i + 1 < length && message[i + 1] >= '0' &&
+          message[i + 1] <= '9') {
+        break;
+      }
+    }
+  }
+  if (i == 0) return 0;
+  for (end = i + 1; end < length && message[end] >= '0' && message[end] <= '9'; end++) {
+    if (value > (INT_MAX - 9) / 10) return 0;
+    value = value * 10 + (message[end] - '0');
+  }
+  if (end == i + 1 || end >= length || message[end] != ':' || value == 0) return 0;
+  *line = value;
+  return i;
+}
+
+const char *flb_error_source(const flb_state *state, size_t *length,
+                             int32_t *line) {
+  int found = 0;
+  size_t size = 0;
+  const char *source = NULL;
+  if (state && state->status != FLB_OK) {
+    if (state->message) {
+      size = message_position(state->message, state->message_length, &found);
+    }
+    if (size) {
+      source = state->message;
+    } else if (state->raised_line > 0) {
+      source = state->raised_source;
+      size = strlen(source);
+      found = state->raised_line;
+    }
+  }
+  if (length) *length = source ? size : 0;
+  if (line) *line = source ? found : 0;
+  return source;
 }
 
 const char *flb_error_traceback(const flb_state *state, size_t *length) {
@@ -979,6 +1058,7 @@ static void copy_value(lua_State *L, int index, flb_value *out, copier *c,
 
 static int message_handler(lua_State *L) {
   const char *message = lua_type(L, 1) == LUA_TSTRING ? lua_tostring(L, 1) : NULL;
+  record_raised(state_of(L), L);
   luaL_traceback(L, L, message, 1);
   lua_rawsetp(L, LUA_REGISTRYINDEX, &KEY_TRACEBACK);
   lua_settop(L, 1);
@@ -1256,6 +1336,25 @@ static void open_library(lua_State *L, const char *name, lua_CFunction open) {
   lua_pop(L, 1);
 }
 
+/* `print`, with the line given to the host instead of the standard output. */
+static int host_print(lua_State *L) {
+  flb_state *S = state_of(L);
+  int count = lua_gettop(L), i;
+  size_t length;
+  const char *line;
+  luaL_Buffer buffer;
+  luaL_buffinit(L, &buffer);
+  for (i = 1; i <= count; i++) {
+    if (i > 1) luaL_addchar(&buffer, '\t');
+    luaL_tolstring(L, i, NULL);
+    luaL_addvalue(&buffer);
+  }
+  luaL_pushresult(&buffer);
+  line = lua_tolstring(L, -1, &length);
+  S->options.print(S, line, length);
+  return 0;
+}
+
 static int initialize(lua_State *L) {
   op *o = begin(L);
   uint32_t libraries = o->S->options.libraries;
@@ -1269,7 +1368,13 @@ static int initialize(lua_State *L) {
   lua_rawsetp(L, LUA_REGISTRYINDEX, &KEY_FUNCTION_HOLDER);
 
   if (libraries & FLB_LIB_PACKAGE) libraries |= FLB_LIB_REQUIRE;
-  if (libraries & FLB_LIB_BASE) open_library(L, "_G", luaopen_base);
+  if (libraries & FLB_LIB_BASE) {
+    open_library(L, "_G", luaopen_base);
+    if (o->S->options.print) {
+      lua_pushcfunction(L, host_print);
+      lua_setglobal(L, "print");
+    }
+  }
   if (libraries & FLB_LIB_REQUIRE) {
     luaL_requiref(L, LUA_LOADLIBNAME, luaopen_package, 1);
     if (!(libraries & FLB_LIB_PACKAGE)) {
@@ -1646,8 +1751,16 @@ void flb_token_release(void *pointer) {
 
 static void load_chunk(lua_State *L, op *o, const char *mode) {
   int code;
+  const char *source = o->s ? o->s : "";
+  size_t length = o->length;
   if (o->length && !o->s) argument_error(L, "chunk is missing");
-  code = luaL_loadbufferx(L, o->s ? o->s : "", o->length,
+  /* A UTF-8 byte order mark, which editors on Windows write, is not Lua:
+   * skipped as luaL_loadfile skips it. */
+  if (length >= 3 && memcmp(source, "\xEF\xBB\xBF", 3) == 0) {
+    source += 3;
+    length -= 3;
+  }
+  code = luaL_loadbufferx(L, source, length,
                           o->name ? o->name : "=(chunk)", mode);
   if (code != LUA_OK) {
     o->S->override_status = translate(code);
@@ -2540,6 +2653,7 @@ static int body_thread_traceback(lua_State *L) {
   const char *message = lua_type(o->thread, -1) == LUA_TSTRING
                             ? lua_tostring(o->thread, -1)
                             : NULL;
+  record_raised(o->S, o->thread);
   luaL_traceback(L, o->thread, message, 0);
   lua_rawsetp(L, LUA_REGISTRYINDEX, &KEY_TRACEBACK);
   return 0;

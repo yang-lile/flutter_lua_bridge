@@ -146,14 +146,6 @@ void main() {
       });
     }
 
-    // Dart reads Lua strings as text; see the bytes workaround below.
-    test('a string that is not UTF-8, which a handle cannot read either', () {
-      final handle = table('{ string.char(255) }');
-      expect(handle.toDart, throwsA(_failure(contains('not valid UTF-8'))));
-      expect(() => handle[1], throwsA(_failure(contains('not valid UTF-8'))));
-      expect(handle.length, 1);
-    });
-
     test('a userdata', () {
       lua['object'] = lua.wrap(DateTime(2020), lua.createClass('Date'));
       expect(
@@ -198,10 +190,33 @@ void main() {
     });
 
     test('strings that are not UTF-8, as bytes', () {
-      final bytes = lua.eval(
-        'return { string.byte(string.char(0, 255), 1, -1) }',
-      );
-      expect((bytes! as LuaTable).toDart(), [0, 255]);
+      // Text arrives as a String, anything else as the bytes.
+      final handle = table('{ "é", string.char(0, 255), ok = "ascii" }');
+      expect(handle[1], 'é');
+      expect(handle[2], isA<Uint8List>());
+      expect(handle[2], [0, 255]);
+      expect(handle.toDart(), {
+        1: 'é',
+        2: [0, 255],
+        'ok': 'ascii',
+      });
+      expect(handle.sequence[1], [0, 255]);
+      // luaBytes gives the bytes whichever way the string arrived.
+      expect(luaBytes(handle[1]), [0xC3, 0xA9]);
+      expect(luaBytes(handle[2]), [0, 255]);
+      expect(() => luaBytes(1), throwsArgumentError);
+      // Bytes survive a round trip, and Lua can work on them.
+      final blob = Uint8List.fromList(List.generate(256, (i) => i));
+      lua['blob'] = blob;
+      expect(luaBytes(lua.eval('return blob')), blob);
+      expect(lua.eval('return #blob'), 256);
+      final packed = lua.eval('return string.pack("<i4d", 7, 0.5)');
+      final data = ByteData.sublistView(luaBytes(packed));
+      expect(data.getInt32(0, Endian.little), 7);
+      expect(data.getFloat64(4, Endian.little), 0.5);
+      // A Dart function receives them the same way.
+      lua['length'] = lua.function((args) => luaBytes(args.single).length);
+      expect(lua.eval('return length(string.char(255, 254))'), 2);
     });
   });
 

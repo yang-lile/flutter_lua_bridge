@@ -42,6 +42,21 @@ final class LuaValues {
 
 enum LuaThreadStatus { suspended, running, normal, dead }
 
+/// The bytes of a Lua string that Dart received.
+///
+/// A Lua string is a sequence of bytes. It arrives in Dart as a `String`
+/// when the bytes are valid UTF-8 and as a `Uint8List` otherwise, so a value
+/// that is meant as bytes (the result of `string.pack`, a hash, a file) can
+/// be either, depending on its content. This function gives the bytes in
+/// both cases; in a contract, declare the type `Uint8List` instead.
+///
+/// Throws an [ArgumentError] for any other value.
+Uint8List luaBytes(Object? value) => switch (value) {
+  Uint8List() => value,
+  String() => utf8.encode(value),
+  _ => throw ArgumentError.value(value, 'value', 'is not a Lua string'),
+};
+
 /// A Dart function callable from Lua. Return a [LuaValues] for several
 /// results; any other value is the single result. An asynchronous function
 /// returns a [Future]: the Lua code waits for it as for a plain call, provided
@@ -90,12 +105,27 @@ final class _Wait {
   }
 }
 
+/// The text of UTF-8 [bytes], all of it: `utf8.decode` drops a byte order
+/// mark at the start, which would make a string differ from its bytes.
+String _text(List<int> bytes, {bool allowMalformed = false}) {
+  final text = utf8.decode(bytes, allowMalformed: allowMalformed);
+  return bytes.length >= 3 &&
+          bytes[0] == 0xEF &&
+          bytes[1] == 0xBB &&
+          bytes[2] == 0xBF
+      ? '\uFEFF$text'
+      : text;
+}
+
 final _runtimes = <int, WeakReference<LuaRuntime>>{};
 final _hostCall = NativeCallable<flb_host_callFunction>.isolateLocal(
   _onHostCall,
 )..keepIsolateAlive = false;
 final _hostRelease = NativeCallable<flb_host_releaseFunction>.isolateLocal(
   _onHostRelease,
+)..keepIsolateAlive = false;
+final _hostPrint = NativeCallable<flb_host_printFunction>.isolateLocal(
+  _onHostPrint,
 )..keepIsolateAlive = false;
 final _stateFinalizer = NativeFinalizer(
   Native.addressOf<NativeFunction<Void Function(Pointer<Void>)>>(
@@ -108,6 +138,20 @@ final _tokenFinalizer = NativeFinalizer(
   ),
 );
 final _scratchFinalizer = NativeFinalizer(calloc.nativeFree);
+
+void _onHostPrint(Pointer<flb_state> state, Pointer<Char> line, int length) {
+  final runtime = _runtimes[state.address]?.target;
+  final text = _text(
+    line.cast<Uint8>().asTypedList(length),
+    allowMalformed: true,
+  );
+  // A sink that fails does not fail the script that printed.
+  try {
+    (runtime?.onPrint ?? print)(text);
+  } catch (error, stack) {
+    Zone.current.handleUncaughtError(error, stack);
+  }
+}
 
 void _onHostCall(
   Pointer<flb_state> state,
@@ -154,6 +198,7 @@ class _HostFunction {
 /// **Running Lua directly**: [run] and [eval] run a chunk, `lua['name']`
 /// reads and writes globals ([operator []] and [operator []=]), [function]
 /// turns a Dart function into a Lua one, and [table] creates a table.
+/// [onPrint] receives what a script prints.
 ///
 /// **Advanced**: [load] compiles a chunk with its own globals; [loadModule],
 /// [setModule], [module], [preload] and [addSearcher] decide what `require`
@@ -161,7 +206,8 @@ class _HostFunction {
 /// [timeLimit] and [interrupt] bound a script. The
 /// [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html) covers each with an example.
 ///
-/// Values cross as `null`, `bool`, `int`, `double` and `String`. Tables,
+/// Values cross as `null`, `bool`, `int`, `double` and `String`; a Lua
+/// string that is not UTF-8 arrives as a `Uint8List` (see [luaBytes]). Tables,
 /// functions, coroutines and userdata arrive as [LuaTable], [LuaFunction],
 /// [LuaThread] and [LuaUserdata] handles. A Dart `Map` or `List` passed to
 /// Lua becomes a new table. A long array of numbers crosses as one block:
@@ -169,7 +215,9 @@ class _HostFunction {
 /// [LuaTable.toInt64List] from it.
 ///
 /// Calls are synchronous and confined to the creating isolate. Lua errors are
-/// thrown as [LuaBridgeException]. Close the runtime in a `finally` block.
+/// thrown as [LuaBridgeException], which says where in the script
+/// ([LuaBridgeException.source], [LuaBridgeException.line]). Close the
+/// runtime in a `finally` block.
 final class LuaRuntime implements Finalizable {
   LuaRuntime._(this._state, this._scratch);
 
@@ -177,10 +225,13 @@ final class LuaRuntime implements Finalizable {
   /// [memoryLimit] is in bytes; 0 means unlimited. [timeLimit] is the
   /// longest that one call into Lua may run, see [LuaRuntime.timeLimit];
   /// `null` means unlimited.
+  ///
+  /// [onPrint] receives what Lua code prints; see [LuaRuntime.onPrint].
   static LuaRuntime create({
     int libraries = LuaLibrary.safe,
     int memoryLimit = 0,
     Duration? timeLimit,
+    void Function(String line)? onPrint,
   }) {
     if (flb_abi_version() != FLB_ABI_VERSION) {
       throw LuaBridgeException('Incompatible flutter_lua_bridge native ABI');
@@ -191,7 +242,8 @@ final class LuaRuntime implements Finalizable {
         ..libraries = libraries
         ..memory_limit = memoryLimit
         ..call = _hostCall.nativeFunction
-        ..release = _hostRelease.nativeFunction;
+        ..release = _hostRelease.nativeFunction
+        ..print = _hostPrint.nativeFunction;
       return flb_open(options);
     });
     if (state == nullptr) {
@@ -206,8 +258,18 @@ final class LuaRuntime implements Finalizable {
     if (timeLimit != null) runtime.timeLimit = timeLimit;
     _scratchFinalizer.attach(runtime, scratch.cast());
     _runtimes[state.address] = WeakReference(runtime);
+    runtime.onPrint = onPrint;
     return runtime;
   }
+
+  /// Receives each line that Lua code prints with `print`, without the line
+  /// break; the arguments of one `print` are joined with tabs, as Lua does.
+  ///
+  /// When null, the line goes to Dart's `print`, so that it shows where the
+  /// output of the app does: the console of `flutter run`, logcat, Xcode.
+  /// Set it to collect the output of a script, to show it in the app or to
+  /// send it to a logger; `(_) {}` discards it. `io.write` is not affected.
+  void Function(String line)? onPrint;
 
   /// 503, 504 or 505, depending on the Lua release the package was built with.
   static int get luaVersion => flb_lua_version();
@@ -845,7 +907,7 @@ final class LuaRuntime implements Finalizable {
       Pointer<Char> Function(Pointer<flb_state>, Pointer<Size>) read,
     ) {
       final bytes = read(_state, _count);
-      return utf8.decode(
+      return _text(
         bytes.cast<Uint8>().asTypedList(_count.value),
         allowMalformed: true,
       );
@@ -853,6 +915,13 @@ final class LuaRuntime implements Finalizable {
 
     final cause = _hostErrors[flb_error_host_id(_state)];
     var message = text(flb_error_message);
+    final where = flb_error_source(_state, _count, _int32);
+    final source = where == nullptr
+        ? null
+        : _text(
+            where.cast<Uint8>().asTypedList(_count.value),
+            allowMalformed: true,
+          );
     if (status == FLB_ERROR_INTERRUPTED && message == 'timed out') {
       message = 'timed out after $timeLimit';
     }
@@ -870,6 +939,8 @@ final class LuaRuntime implements Finalizable {
       traceback: text(flb_error_traceback),
       cause: cause?.$1,
       causeStackTrace: cause?.$2,
+      source: source,
+      line: source == null ? null : _int32.value,
     );
   }
 
@@ -990,11 +1061,12 @@ final class LuaRuntime implements Finalizable {
         return value.n;
       case FLB_STRING:
         final bytes = value.bytes.cast<Uint8>().asTypedList(value.length);
-        if (lenient) return utf8.decode(bytes, allowMalformed: true);
+        if (lenient) return _text(bytes, allowMalformed: true);
+        // Text when it is text, and the bytes otherwise: see [luaBytes].
         try {
-          return utf8.decode(bytes);
+          return _text(bytes);
         } on FormatException {
-          throw LuaBridgeException('Lua string is not valid UTF-8');
+          return Uint8List.fromList(bytes);
         }
       case FLB_TABLE:
         return LuaTable._(this, value.i);
@@ -1229,12 +1301,15 @@ final class LuaTable extends LuaRef {
   /// table whose keys are exactly `1..n` becomes a `List`, any other table a
   /// `Map` (an empty table is an empty `Map`), with `int` and `String` keys.
   ///
-  /// Fails if the table holds a cycle, a function, a userdata, a coroutine,
-  /// a key that is not a string or an integer, or a string that is not
-  /// UTF-8, and if it is nested more than 64 levels deep or has more than
-  /// 100000 keys and values in total (about 50000 entries). Read such
-  /// tables through the handle instead: [get], [entries], [sequence], and
-  /// a long array of numbers with [toFloat64List] or [toInt64List].
+  /// Fails if the table holds a cycle, a function, a userdata, a coroutine
+  /// or a key that is not a string or an integer, and if it is nested more
+  /// than 64 levels deep or has more than 100000 keys and values in total
+  /// (about 50000 entries). Read such tables through the handle instead:
+  /// [get], [entries], [sequence], and a long array of numbers with
+  /// [toFloat64List] or [toInt64List].
+  ///
+  /// A string that is not valid UTF-8 is copied as a `Uint8List`; see
+  /// [luaBytes].
   Object toDart() => runtime._enter((arena) {
     final r = runtime;
     r._ok(flb_copy(r._state, r._value(arena, this), r._out));

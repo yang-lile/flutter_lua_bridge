@@ -188,6 +188,26 @@ external ffi.Pointer<ffi.Char> flb_error_message(
   ffi.Pointer<ffi.Size> length,
 );
 
+/// Where the last error was raised: the chunk name as Lua shows it in
+/// messages (`config.lua`, `[string "..."]`), not NUL terminated, and the
+/// line, counted from 1. Taken from the position that starts the message
+/// (`source:line: text`), which is also what a syntax error has; otherwise
+/// from the innermost Lua function that was running, as for an error object
+/// that is not a string or an interruption. NULL, with `line` 0, when no Lua
+/// code was involved. Valid until the next call on the state.
+@ffi.Native<
+  ffi.Pointer<ffi.Char> Function(
+    ffi.Pointer<flb_state>,
+    ffi.Pointer<ffi.Size>,
+    ffi.Pointer<ffi.Int32>,
+  )
+>()
+external ffi.Pointer<ffi.Char> flb_error_source(
+  ffi.Pointer<flb_state> state,
+  ffi.Pointer<ffi.Size> length,
+  ffi.Pointer<ffi.Int32> line,
+);
+
 @ffi.Native<
   ffi.Pointer<ffi.Char> Function(ffi.Pointer<flb_state>, ffi.Pointer<ffi.Size>)
 >()
@@ -909,6 +929,22 @@ typedef Dartflb_host_callFunction = void Function(
   int count,
 );
 
+/// Called with each line that Lua code prints with `print`, without the line
+/// break: the arguments converted as `tostring` does and joined with tabs.
+/// The bytes are valid during the call only. Must not call back into flb.
+typedef flb_host_print =
+    ffi.Pointer<ffi.NativeFunction<flb_host_printFunction>>;
+typedef flb_host_printFunction = ffi.Void Function(
+  ffi.Pointer<flb_state> state,
+  ffi.Pointer<ffi.Char> line,
+  ffi.Size length,
+);
+typedef Dartflb_host_printFunction = void Function(
+  ffi.Pointer<flb_state> state,
+  ffi.Pointer<ffi.Char> line,
+  int length,
+);
+
 /// Called when Lua no longer references a host function (function id) or a
 /// host object (object id). `is_object` tells which. Must not call back into
 /// flb. Not called for a state released through flb_state_release from a
@@ -941,17 +977,23 @@ final class flb_options extends ffi.Struct {
   /// may be NULL
   external flb_host_release release;
 
+  /// NULL keeps the `print` of Lua, which writes to the standard output of
+  /// the process. Used only when FLB_LIB_BASE is loaded.
+  external flb_host_print print;
+
   static ffi.Pointer<flb_options> $allocate(
     ffi.Allocator $allocator, {
     required int libraries,
     required int memory_limit,
     required flb_host_call call,
     required flb_host_release release,
+    required flb_host_print print,
   }) => $allocator<flb_options>()
     ..ref.libraries = libraries
     ..ref.memory_limit = memory_limit
     ..ref.call = call
-    ..ref.release = release;
+    ..ref.release = release
+    ..ref.print = print;
 }
 
 /// A host-owned reference to a Lua value. 0 is never a valid reference.

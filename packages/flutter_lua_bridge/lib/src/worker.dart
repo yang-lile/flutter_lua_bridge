@@ -248,6 +248,8 @@ class LuaWorker {
       final String traceback,
       final String? cause,
       final String? causeStack,
+      final String? source,
+      final int? line,
     ]) {
       final interrupted = status == LuaStatus.interrupted.index;
       item.completer.completeError(
@@ -261,6 +263,8 @@ class LuaWorker {
           causeStackTrace: causeStack == null
               ? null
               : StackTrace.fromString(causeStack),
+          source: source,
+          line: line,
         ),
       );
     }
@@ -441,9 +445,20 @@ Future<List<Object?>> _execute(
       error.traceback,
       error.cause?.toString(),
       error.causeStackTrace?.toString(),
+      error.source,
+      error.line,
     ];
   } catch (error) {
-    return [false, '$error', LuaStatus.bridge.index, '', null, null];
+    return [
+      false,
+      '$error',
+      LuaStatus.bridge.index,
+      '',
+      null,
+      null,
+      null,
+      null,
+    ];
   }
 }
 

@@ -30,10 +30,10 @@ There is no `<name>_bridge.lua` file; that module lives inside `<name>.g.dart`.
 ```yaml
 # pubspec.yaml
 dependencies:
-  flutter_lua_bridge: ^0.4.0
+  flutter_lua_bridge: ^0.5.0
 dev_dependencies:
   build_runner: ^2.17.1
-  flutter_lua_bridge_codegen: ^0.4.0
+  flutter_lua_bridge_codegen: ^0.5.0
 flutter:
   assets:
     - assets/lua/
@@ -311,7 +311,14 @@ For untyped use: `lua.eval('return 1 + 1')`, `lua.run(source)`,
 `lua['name'] = value`, `lua.function((args) => ...)`, `LuaTable.toDart()`.
 Values are `null`, `bool`, `int`, `double`, `String` or handles
 (`LuaTable`, `LuaFunction`, ...); a Dart `Uint8List` becomes a Lua string and
-Dart `Map`/`List` are copied into tables. For a long array of numbers pass a
+Dart `Map`/`List` are copied into tables. A Lua string that is not valid
+UTF-8 arrives as a `Uint8List`: read binary data (`string.pack`, hashes)
+with `luaBytes(value)`, which accepts both forms, or declare `Uint8List` in
+a contract. `print` in Lua goes to Dart's `print`, or to
+`LuaRuntime.create(onPrint: ...)` / `lua.onPrint` when set. A
+`LuaBridgeException` has `source` and `line` (the chunk name and line where
+the error was raised, null when no Lua code was running); name chunks with
+`name: '=file.lua'` so they are useful. For a long array of numbers pass a
 `Float64List` / `Int64List` (Lua receives a plain table) and read one back
 with `LuaTable.toFloat64List()` / `toInt64List()`: one block, about ten
 times faster than value by value. Prefer the generated APIs for

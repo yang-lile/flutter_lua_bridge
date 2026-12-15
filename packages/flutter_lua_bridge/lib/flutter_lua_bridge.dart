@@ -28,5 +28,6 @@ export 'src/runtime.dart'
         LuaThread,
         LuaThreadStatus,
         LuaUserdata,
-        LuaValues;
+        LuaValues,
+        luaBytes;
 export 'src/worker.dart' show LuaWorker, LuaWorkerSetup;

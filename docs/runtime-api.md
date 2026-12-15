@@ -18,6 +18,8 @@ you cannot trust to return. Read only the section you need.
 | Hand a Dart object to Lua | [Dart objects in Lua](#dart-objects-in-lua) |
 | Drive a Lua coroutine, or free a value early | [Coroutines and handles](#coroutines-and-handles) |
 | Limit what a script can reach or how much memory it uses | [Limits and the sandbox](#limits-and-the-sandbox) |
+| See what a script prints | [What a script prints](#what-a-script-prints) |
+| Get binary data out of a script | [Bytes](#bytes) |
 | Run a slow or untrusted script without freezing the UI | [A background isolate](#a-background-isolate) |
 | Know which Dart type a Lua value becomes, and read a failure | [Values and errors](#values-and-errors) |
 
@@ -198,6 +200,32 @@ final lua = LuaRuntime.create(
 - `memoryLimit` can also be set later; `memoryUsed` reports the current
   use. Going over it fails the call with `LuaStatus.memory`.
   `collectGarbage()` runs a full collection.
+
+### What a script prints
+
+Lua's own `print` writes to the standard output of the process, which
+nobody sees in an Android app or a release build. A runtime sends it to
+Dart instead:
+
+```dart
+final lines = <String>[];
+final lua = LuaRuntime.create(onPrint: lines.add);
+lua.run('print("level", 3, true)');
+print(lines); // [level\t3\ttrue]: one line per print, arguments joined with tabs
+
+lua.onPrint = null; // back to Dart's print
+```
+
+- Without `onPrint` a line goes to Dart's `print`, so it shows next to the
+  output of the app: the console of `flutter run`, logcat, Xcode.
+- Set `onPrint` to show the output in the app or to send it to a logger;
+  `(_) {}` discards it. It can be changed at any time.
+- The values are converted as Lua's `print` does, `__tostring` and
+  `__name` included. Bytes that are not UTF-8 appear as `\u{FFFD}`.
+- An error thrown by `onPrint` is reported to the current `Zone` and does
+  not fail the script. `io.write` is not redirected.
+- In a `LuaWorker` the callback runs in the worker isolate: set it in
+  `setup`, and send the lines over a `SendPort` if the UI needs them.
 - `timeLimit` is the longest that one call into Lua may run; it can also be
   set later. A call that runs longer fails with `LuaStatus.interrupted` and
   the message `timed out after ...`, which Lua cannot catch, and the runtime
@@ -303,10 +331,63 @@ try {
 | --- | --- |
 | `nil`, `boolean` | `null`, `bool` |
 | integer, float | `int`, `double` |
-| string | `String` (a Dart `Uint8List` argument becomes a Lua string too) |
+| string | `String`, or `Uint8List` when the bytes are not valid UTF-8 (see [Bytes](#bytes)) |
 | table, function, coroutine, userdata | `LuaTable`, `LuaFunction`, `LuaThread`, `LuaUserdata` |
 
 A Dart `Map` or `List` passed to Lua is copied into a new table.
+
+### Bytes
+
+A Lua string is a sequence of bytes, and scripts use it for binary data:
+the result of `string.pack`, a hash, the contents of a file. It arrives in
+Dart as a `String` when the bytes are valid UTF-8 and as a `Uint8List`
+otherwise, so no Lua string fails to cross.
+
+```dart
+// Lua to Dart: text is a String, anything else the bytes.
+final packed = lua.eval('return string.pack("<i4d", 7, 0.5)');
+final Uint8List bytes = luaBytes(packed); // also when it happens to be text
+final data = ByteData.sublistView(bytes);
+print(data.getInt32(0, Endian.little)); // 7
+
+// Dart to Lua: a Uint8List is a Lua string.
+lua['image'] = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]);
+print(lua.eval('return #image')); // 4
+```
+
+- `luaBytes(value)` gives the bytes of a Lua string whichever way it
+  arrived. Use it wherever the value is meant as bytes: four bytes of a
+  hash can be valid UTF-8 by chance and arrive as a `String`.
+- In a contract, declare `Uint8List` and the generated code does this for
+  you; the Teal type is `string`.
+- A `Uint8List` in a `Map` or `List` given to Lua, and a string that is
+  not text inside a table read with `toDart()`, follow the same rule.
+- Until 0.4.1 a Lua string that was not UTF-8 failed with
+  `Lua string is not valid UTF-8`. Code that reads a string with
+  `as String` now fails with a Dart `TypeError` for such a value instead;
+  check with `is String` when a script may return either.
+
+#### Text encodings
+
+A Lua string has no encoding; a Dart `String` is UTF-16. The bridge
+carries text as UTF-8 and never converts anything else:
+
+| The Lua string holds | Dart receives |
+| --- | --- |
+| Well formed UTF-8, of any length and any code point (NUL, emoji, a byte order mark, noncharacters) | The same text as a `String`; nothing is normalised or dropped |
+| Ill formed UTF-8: a sequence cut short (`("中文"):sub(1, 4)`), an overlong form, an encoded surrogate (CESU-8), a value beyond U+10FFFF | A `Uint8List` with the same bytes |
+| Text in UTF-16, UTF-32, GBK, Big5, Shift_JIS, EUC-KR, Latin-1 | A `Uint8List`, unless the bytes happen to be valid UTF-8 (ASCII text always is); decode `luaBytes(value)` with the codec of that encoding |
+
+- From Dart, a `String` reaches Lua as UTF-8 and a `Uint8List` byte for
+  byte. To give a script text in another encoding, encode it in Dart and
+  pass the bytes.
+- A Dart `String` with a surrogate that has no pair is not Unicode text;
+  the surrogate reaches Lua as U+FFFD, as `utf8.encode` writes it.
+- Where a `String` must be shown whatever the bytes (the message of an
+  error, a printed line), bytes that are not UTF-8 appear as U+FFFD.
+- Lua source is UTF-8; a byte order mark before it is skipped.
+- A table key that is not text is a `Uint8List` key in the map `toDart()`
+  returns, which is equal only to itself: find it by iterating.
 
 ### Arrays of numbers
 
@@ -349,3 +430,25 @@ process. Its `status` says who has to change something:
 | `host` | The Dart function Lua called | `cause`, `causeStackTrace` |
 | `memory`, `interrupted` | The limits the app set | |
 | `argument`, `bridge` | The Dart code that calls the bridge | `message` |
+
+`source` and `line` say where the error was raised, for an editor or a log
+that points at the script:
+
+```dart
+try {
+  lua.run(source, name: '=config.lua');
+} on LuaBridgeException catch (error) {
+  // config.lua, 12: where to put the cursor in an editor.
+  print('${error.source}:${error.line}: ${error.message}');
+}
+```
+
+- `source` is the chunk as Lua names it in messages: the `name` given to
+  `run`, `load` or `loadModule`, or `[string "..."]` and `(chunk)` for
+  code loaded without one. Give every chunk a name starting with `=`.
+- They come from the position that starts the message, which a syntax
+  error has too. When the message has none (an error object that is not a
+  string, `error(message, 0)`, an interruption or a time limit, a failed
+  Dart function) they are the line that was running.
+- Both are null when no Lua code was running, as for a wrong argument
+  given from Dart. A `LuaWorker` carries them across.

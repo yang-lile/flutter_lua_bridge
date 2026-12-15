@@ -48,6 +48,8 @@ class LuaBridgeException implements Exception {
     this.traceback = '',
     this.cause,
     this.causeStackTrace,
+    this.source,
+    this.line,
   });
 
   /// The error message, without the traceback.
@@ -63,6 +65,20 @@ class LuaBridgeException implements Exception {
   /// [LuaStatus.host].
   final Object? cause;
   final StackTrace? causeStackTrace;
+
+  /// The chunk in which the error was raised, as Lua names it in messages:
+  /// the `name` the chunk was loaded with (`config.lua`), or
+  /// `[string "..."]` for a chunk loaded without one. Null when no Lua
+  /// code was involved.
+  ///
+  /// With [line], it is where to point a user at in an editor: the position
+  /// that starts the message of a runtime or syntax error, and otherwise
+  /// the line that was running, as for an error object that is not a string
+  /// and for an interruption or a time limit.
+  final String? source;
+
+  /// The line in [source], counted from 1, or null.
+  final int? line;
 
   @override
   String toString() {

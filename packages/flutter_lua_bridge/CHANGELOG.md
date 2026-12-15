@@ -1,5 +1,34 @@
-## Unreleased
+## 0.5.0
 
+- Breaking: a Lua string that is not valid UTF-8 arrives in Dart as a
+  `Uint8List` instead of failing with `Lua string is not valid UTF-8`, so
+  binary data (the result of `string.pack`, a hash, a file) gets out of
+  Lua. Text still arrives as a `String`. `luaBytes(value)` gives the bytes
+  of a Lua string in either form; use it where a value is meant as bytes,
+  since bytes can be valid UTF-8 by chance. Code that reads a string with
+  `as String` and receives such bytes now fails with a `TypeError` instead
+  of a `LuaBridgeException`. `toDart()` copies such a string as a
+  `Uint8List` too.
+- A string that starts with a UTF-8 byte order mark keeps it on the way
+  to Dart; it was dropped, so the string no longer had the bytes Lua
+  held. Lua source that starts with one (editors on Windows write it) now
+  loads, as it does with `lua` on the command line, instead of failing
+  with a syntax error.
+- `Uint8List` in contracts, through the new `bridgeBytes` codec: a Lua
+  string holding exactly those bytes, text or not. Needs
+  `flutter_lua_bridge_codegen` with the same change.
+- `print` in Lua goes to Dart. `LuaRuntime.create(onPrint: ...)` and
+  `lua.onPrint` receive each line a script prints; without a callback the
+  line goes to Dart's `print`, where the output of the app is. Lua's own
+  `print` wrote to the standard output of the process, which is not shown
+  for an Android app or a release build. Creating a runtime costs the same
+  as before.
+- `LuaBridgeException.source` and `line`: the chunk and the line where the
+  error was raised, for an editor or a log. They are read from the
+  position that starts the message (a syntax error has one too) and
+  otherwise from the line that was running, as for an error object that
+  is not a string, an interruption or a time limit. A `LuaWorker` carries
+  them across.
 - `LuaRuntime.timeLimit`, also a parameter of `LuaRuntime.create`: the
   longest that one call into Lua may run. A call that runs longer fails
   with `LuaStatus.interrupted` and the message `timed out after ...`, and

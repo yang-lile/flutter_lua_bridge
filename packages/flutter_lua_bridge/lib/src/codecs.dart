@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:meta/meta.dart';
 
 import 'errors.dart';
@@ -36,6 +39,13 @@ final bridgeBool = BridgeCodec<bool>((v, _) => v, (v, p) {
 final bridgeString = BridgeCodec<String>((v, _) => v, (v, p) {
   if (v is String) return v;
   throw LuaTypeException(p, 'UTF-8 string', v);
+});
+@internal
+final bridgeBytes = BridgeCodec<Uint8List>((v, _) => v, (v, p) {
+  // A Lua string arrives as text when its bytes are valid UTF-8.
+  if (v is Uint8List) return v;
+  if (v is String) return utf8.encode(v);
+  throw LuaTypeException(p, 'Lua string', v);
 });
 @internal
 BridgeCodec<T?> bridgeNullable<T>(BridgeCodec<T> inner) => BridgeCodec(

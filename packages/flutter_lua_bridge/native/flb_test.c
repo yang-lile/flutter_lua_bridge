@@ -521,6 +521,126 @@ static void test_host_functions(flb_state *S) {
   }
 }
 
+static int error_is_at(flb_state *S, const char *source, int line) {
+  size_t length = 0;
+  int32_t found = -1;
+  const char *text = flb_error_source(S, &length, &found);
+  if (!source) return text == NULL && length == 0 && found == 0;
+  return text && length == strlen(source) && memcmp(text, source, length) == 0 &&
+         found == line;
+}
+
+static void test_error_location(flb_state *S) {
+  const flb_value *out = NULL;
+  size_t count = 0;
+  const char *code;
+  flb_value argument;
+
+  /* A byte order mark before the source is skipped, and counts for no line. */
+  code = "\xEF\xBB\xBFreturn 1 + 1";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(count == 1 && out[0].type == FLB_INTEGER && out[0].i == 2);
+  code = "\xEF\xBB\xBF";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(count == 0);
+  code = "\xEF\xBB\xBF\nx = = 1";
+  CHECK(flb_run(S, code, strlen(code), "=bom.lua", &out, &count) == FLB_ERROR_SYNTAX);
+  CHECK(error_is_at(S, "bom.lua", 2));
+  /* A runtime error: the position that starts the message. */
+  code = "local t = nil\nreturn t.x";
+  CHECK(flb_run(S, code, strlen(code), "=config.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "config.lua", 2));
+  code = "\n\nerror('ratio 3:4: bad')";
+  CHECK(flb_run(S, code, strlen(code), "@dir/a b.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "dir/a b.lua", 3));
+  /* A syntax error has one too, and a chunk without a name its own form. */
+  code = "x = = 1";
+  CHECK(flb_run(S, code, strlen(code), "=bad.lua", &out, &count) == FLB_ERROR_SYNTAX);
+  CHECK(error_is_at(S, "bad.lua", 1));
+  code = "\nx = = 1";
+  CHECK(flb_run(S, code, strlen(code), NULL, &out, &count) == FLB_ERROR_SYNTAX);
+  CHECK(error_is_at(S, "(chunk)", 2));
+  code = "error(select(2, load('\\n\\nx = = 1')), 0)";
+  CHECK(flb_run(S, code, strlen(code), "=outer.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  {
+    size_t length = 0;
+    int32_t line = 0;
+    const char *source = flb_error_source(S, &length, &line);
+    CHECK(source && line == 3 && length > 10 && memcmp(source, "[string \"", 9) == 0);
+    CHECK(source && source[length - 1] == ']');
+  }
+  /* An error object that is not a string, and a message without a
+   * position: the line of the Lua function that raised it. */
+  code = "local function f()\n  error({code = 7})\nend\nf()";
+  CHECK(flb_run(S, code, strlen(code), "=object.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "object.lua", 2));
+  code = "\nerror('plain message', 0)";
+  CHECK(flb_run(S, code, strlen(code), "=plain.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "plain.lua", 2));
+  /* An error raised in a coroutine that the host resumes. */
+  out = eval(S, "return coroutine.create(load('local x = 1\\nerror(\"in thread\")', '=thread.lua'))");
+  argument = *out;
+  CHECK(flb_resume(S, argument.i, NULL, 0, 0, &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "thread.lua", 2));
+  OK(flb_release(S, argument.i));
+  /* No Lua code was involved, and nothing is left after a success. */
+  CHECK(flb_numbers(S, 999999, FLB_NUMBERS, &out) == FLB_ERROR_ARGUMENT);
+  CHECK(error_is_at(S, NULL, 0));
+  eval(S, "return 1");
+  CHECK(error_is_at(S, NULL, 0));
+  CHECK(flb_error_source(NULL, NULL, NULL) == NULL);
+}
+
+static char printed[256];
+static int printed_count;
+static void on_print(flb_state *state, const char *line, size_t length) {
+  (void)state;
+  printed_count++;
+  if (length >= sizeof printed) length = sizeof printed - 1;
+  memcpy(printed, line, length);
+  printed[length] = '\0';
+}
+
+static void test_print(void) {
+  flb_options options;
+  flb_state *S;
+  const flb_value *out = NULL;
+  size_t count = 0;
+  const char *code;
+  memset(&options, 0, sizeof options);
+  options.libraries = FLB_LIBS_SAFE;
+  options.print = on_print;
+  S = flb_open(&options);
+  CHECK(S != NULL);
+  code = "print('a', 1, 2.5, nil, true)";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(strcmp(printed, "a\t1\t2.5\tnil\ttrue") == 0);
+  code = "print()";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(printed[0] == '\0' && printed_count == 2);
+  code = "print(setmetatable({}, {__tostring = function() return 'custom' end}))";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(strcmp(printed, "custom") == 0);
+  /* A __tostring that fails or lies is an error of the script. */
+  code = "print(setmetatable({}, {__tostring = function() return {} end}))";
+  CHECK(flb_run(S, code, strlen(code), NULL, &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(printed_count == 3);
+  code = "print(string.rep('x', 100000))";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(printed_count == 4);
+  flb_close(S);
+  flb_state_release(S);
+  /* Without the base library there is no print to replace. */
+  options.libraries = 0;
+  S = flb_open(&options);
+  CHECK(S != NULL);
+  code = "return print == nil";
+  OK(flb_run(S, code, strlen(code), NULL, &out, &count));
+  CHECK(count == 1 && out[0].type == FLB_BOOLEAN && out[0].i == 1);
+  flb_close(S);
+  flb_state_release(S);
+}
+
 static void test_numbers(flb_state *S) {
   const flb_value *out = NULL;
   double floats[3] = {0.5, -2.0, 1e300};
@@ -1335,6 +1455,8 @@ int main(void) {
   test_host_functions(S);
   test_by_value(S);
   test_numbers(S);
+  test_error_location(S);
+  test_print();
   test_host_objects(S);
   test_chunks(S);
   test_coroutines(S);

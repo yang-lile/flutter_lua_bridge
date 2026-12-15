@@ -213,6 +213,98 @@ void main() {
     expect(lua.eval('return 1'), 1);
   });
 
+  test('an error says in which chunk and on which line it was raised', () {
+    LuaBridgeException failure(void Function() body) {
+      try {
+        body();
+      } on LuaBridgeException catch (error) {
+        return error;
+      }
+      fail('no error');
+    }
+
+    // A syntax error, as an editor would mark it.
+    var error = failure(
+      () => lua.run('local x = 1\nreturn +', name: '=config.lua'),
+    );
+    expect(
+      (error.status, error.source, error.line),
+      (LuaStatus.syntax, 'config.lua', 2),
+    );
+    // A runtime error, in a function of another chunk.
+    lua.run('function divide(a, b)\n  return a // b\nend', name: '=rules.lua');
+    error = failure(
+      () => lua.run('\n\nreturn divide(1, 0)', name: '=main.lua'),
+    );
+    expect((error.source, error.line), ('rules.lua', 2));
+    // An error object that is not a string has no position in its message.
+    error = failure(
+      () => lua.run('\nerror({ code = 7 })', name: '=object.lua'),
+    );
+    expect((error.source, error.line), ('object.lua', 2));
+    // A chunk without a name.
+    error = failure(() => lua.run('\n\n\nerror("boom")'));
+    expect((error.source, error.line), ('(chunk)', 4));
+    // A failure of a Dart function is located where Lua called it.
+    lua['fail'] = lua.function((_) => throw StateError('dart'));
+    error = failure(() => lua.run('local a = 1\nfail()', name: '=host.lua'));
+    expect(
+      (error.status, error.source, error.line),
+      (LuaStatus.host, 'host.lua', 2),
+    );
+    // A time limit: the line that was running.
+    lua.timeLimit = const Duration(milliseconds: 20);
+    error = failure(() => lua.run('\nwhile true do end', name: '=loop.lua'));
+    expect(
+      (error.status, error.source, error.line),
+      (LuaStatus.interrupted, 'loop.lua', 2),
+    );
+    lua.timeLimit = null;
+    // No Lua code was involved.
+    final words = lua.eval('return { "a" }')! as LuaTable;
+    error = failure(words.toFloat64List);
+    expect((error.source, error.line), (null, null));
+  });
+
+  test('print goes to Dart', () {
+    final lines = <String>[];
+    final printed = <String>[];
+    lua.onPrint = lines.add;
+    lua.run('''
+      print("hello", 1, 2.5, nil, true)
+      print()
+      print(setmetatable({}, { __tostring = function() return "custom" end }))
+      print("bytes", string.char(255))
+    ''');
+    expect(lines, [
+      'hello\t1\t2.5\tnil\ttrue',
+      '',
+      'custom',
+      'bytes\t\u{FFFD}',
+    ]);
+    // Without a callback, a line goes where the output of the app goes.
+    lua.onPrint = null;
+    runZoned(
+      () => lua.run('print("to the console")'),
+      zoneSpecification: ZoneSpecification(
+        print: (_, _, _, line) => printed.add(line),
+      ),
+    );
+    expect(printed, ['to the console']);
+    expect(lines, hasLength(4));
+    // Given at creation, and absent without the base library.
+    final other = LuaRuntime.create(onPrint: lines.add);
+    other.run('print("other")');
+    expect(lines.last, 'other');
+    other.close();
+    final bare = LuaRuntime.create(libraries: LuaLibrary.none);
+    expect(bare.eval('return print'), isNull);
+    bare.close();
+    // A script may still replace print.
+    lua.run('print = function() end print("silent")');
+    expect(printed, hasLength(1));
+  });
+
   test('Lua calls Dart functions, including re-entrant ones', () {
     lua['add'] = lua.function((args) => (args[0]! as int) + (args[1]! as int));
     lua['split'] = lua.function(

@@ -13,6 +13,8 @@
 | 把 Dart 对象交给 Lua | [Lua 中的 Dart 对象](#lua-中的-dart-对象) |
 | 驱动 Lua 协程，或提前释放某个值 | [协程与句柄](#协程与句柄) |
 | 限制脚本能访问的东西或能用的内存 | [限制与沙箱](#限制与沙箱) |
+| 查看脚本打印了什么 | [脚本的打印输出](#脚本的打印输出) |
+| 从脚本里取出二进制数据 | [字节数据](#字节数据) |
 | 运行慢脚本或不可信脚本而不卡住 UI | [后台 isolate](#后台-isolate) |
 | 了解 Lua 值会变成哪种 Dart 类型，以及如何解读失败 | [值与错误](#值与错误) |
 
@@ -167,6 +169,25 @@ final lua = LuaRuntime.create(
 
 - 默认的 `LuaLibrary.safe` 不包含 `io`、`os`、`debug` 和原生模块加载，所以脚本只能接触到你给它的东西。组合这些标志（`base`、`coroutine`、`table`、`string`、`math`、`utf8`、`require`、`io`、`os`、`debug`、`package`）可以开放更多；`all` 全部开放，`none` 全不开放。
 - `memoryLimit` 也可以之后再设置；`memoryUsed` 报告当前用量。超出上限时调用以 `LuaStatus.memory` 失败。`collectGarbage()` 执行一次完整回收。
+
+### 脚本的打印输出
+
+Lua 自带的 `print` 写到进程的标准输出，在 Android 应用或 release 构建里没人看得到。运行时会把它转交给 Dart：
+
+```dart
+final lines = <String>[];
+final lua = LuaRuntime.create(onPrint: lines.add);
+lua.run('print("level", 3, true)');
+print(lines); // [level\t3\ttrue]: one line per print, arguments joined with tabs
+
+lua.onPrint = null; // back to Dart's print
+```
+
+- 不设置 `onPrint` 时，每一行交给 Dart 的 `print`，和应用自己的输出出现在同一处：`flutter run` 的控制台、logcat、Xcode。
+- 设置 `onPrint` 可以把输出显示在应用里，或交给日志库；`(_) {}` 表示丢弃。它可以随时修改。
+- 值的转换方式与 Lua 的 `print` 相同，包括 `__tostring` 和 `__name`。不是 UTF-8 的字节显示为 `\u{FFFD}`。
+- `onPrint` 抛出的错误会报告给当前 `Zone`，不会让脚本失败。`io.write` 不会被重定向。
+- 在 `LuaWorker` 里回调运行在 worker isolate 中：在 `setup` 里设置它，界面需要这些行时通过 `SendPort` 发送。
 - `timeLimit` 是一次进入 Lua 的调用最长能运行多久，也可以之后再设置。超过它的调用以 `LuaStatus.interrupted` 失败，消息为 `timed out after ...`；Lua 捕获不了这个失败，运行时之后照常可用。Lua 运行时会阻塞 isolate，所以在 UI isolate 上，它让死循环变成一个错误，而不是卡死的应用。
   - 每次 Dart 进入 Lua 时开始计时，Lua 调用的 Dart 函数也计入。调用等待 `Future` 的时间不计入，调用继续时重新计时。
   - 时间上限在脚本运行期间没有开销。在 Android、iOS、macOS 和 Linux 上，Lua 虚拟机内部不检查时钟：进程里有一个线程看着各个截止时间，到点时向运行脚本的线程发送 `SIGURG` 信号，由它停下脚本。在 Windows 上由 Lua 自己每 1000 条虚拟机指令检查一次，脚本的速度大约只有一半。
@@ -233,10 +254,47 @@ try {
 | --- | --- |
 | `nil`、`boolean` | `null`、`bool` |
 | integer、float | `int`、`double` |
-| string | `String`（Dart 的 `Uint8List` 参数也会变成 Lua 字符串） |
+| string | `String`；字节不是合法 UTF-8 时为 `Uint8List`（见[字节数据](#字节数据)） |
 | table、function、coroutine、userdata | `LuaTable`、`LuaFunction`、`LuaThread`、`LuaUserdata` |
 
 传给 Lua 的 Dart `Map` 或 `List` 会被复制成一张新表。
+
+### 字节数据
+
+Lua 字符串是一段字节，脚本用它存放二进制数据：`string.pack` 的结果、哈希值、文件内容。字节是合法 UTF-8 时它在 Dart 里是 `String`，否则是 `Uint8List`，因此任何 Lua 字符串都能传过来。
+
+```dart
+// Lua to Dart: text is a String, anything else the bytes.
+final packed = lua.eval('return string.pack("<i4d", 7, 0.5)');
+final Uint8List bytes = luaBytes(packed); // also when it happens to be text
+final data = ByteData.sublistView(bytes);
+print(data.getInt32(0, Endian.little)); // 7
+
+// Dart to Lua: a Uint8List is a Lua string.
+lua['image'] = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]);
+print(lua.eval('return #image')); // 4
+```
+
+- `luaBytes(value)` 给出 Lua 字符串的字节，不论它是以哪种形式到达的。凡是把值当作字节用的地方都应该调用它：哈希值的四个字节可能碰巧是合法 UTF-8，于是以 `String` 到达。
+- 在契约里声明 `Uint8List`，生成的代码会替你做这件事；对应的 Teal 类型是 `string`。
+- 传给 Lua 的 `Map` 或 `List` 里的 `Uint8List`，以及用 `toDart()` 读出的表里不是文本的字符串，遵循同样的规则。
+- 0.4.1 及之前，不是 UTF-8 的 Lua 字符串会以 `Lua string is not valid UTF-8` 失败。现在用 `as String` 读取这种值的代码会改为抛出 Dart 的 `TypeError`；脚本可能返回两种形式时，先用 `is String` 判断。
+
+#### 文本编码
+
+Lua 字符串没有编码；Dart 的 `String` 是 UTF-16。桥把文本按 UTF-8 传递，其他内容一律不做转换：
+
+| Lua 字符串里是 | Dart 收到 |
+| --- | --- |
+| 合法的 UTF-8，任意长度、任意码点（NUL、emoji、BOM、非字符） | 相同文本的 `String`；不做规范化，不丢任何内容 |
+| 不合法的 UTF-8：被截断的序列（`("中文"):sub(1, 4)`）、超长编码、编码后的代理项（CESU-8）、超过 U+10FFFF 的值 | 字节相同的 `Uint8List` |
+| UTF-16、UTF-32、GBK、Big5、Shift_JIS、EUC-KR、Latin-1 编码的文本 | `Uint8List`，除非这些字节碰巧是合法 UTF-8（纯 ASCII 文本一定是）；用对应编码的 codec 解码 `luaBytes(value)` |
+
+- 从 Dart 出发，`String` 以 UTF-8 到达 Lua，`Uint8List` 逐字节到达。要给脚本其他编码的文本，在 Dart 里编码后传字节。
+- 含有落单代理项的 Dart `String` 不是 Unicode 文本；该代理项以 U+FFFD 到达 Lua，与 `utf8.encode` 的写法一致。
+- 在不论字节如何都必须显示成 `String` 的地方（错误信息、打印的一行），不是 UTF-8 的字节显示为 U+FFFD。
+- Lua 源码是 UTF-8；源码开头的 BOM 会被跳过。
+- 不是文本的表键，在 `toDart()` 返回的 Map 里是 `Uint8List` 键，它只与自身相等：通过遍历找到它。
 
 ### 数值数组
 
@@ -268,3 +326,18 @@ result.release();
 | `host` | Lua 调用的 Dart 函数 | `cause`、`causeStackTrace` |
 | `memory`、`interrupted` | 应用设置的限制 | |
 | `argument`、`bridge` | 调用桥接层的 Dart 代码 | `message` |
+
+`source` 和 `line` 指出错误是在哪里抛出的，供编辑器或日志定位到脚本：
+
+```dart
+try {
+  lua.run(source, name: '=config.lua');
+} on LuaBridgeException catch (error) {
+  // config.lua, 12: where to put the cursor in an editor.
+  print('${error.source}:${error.line}: ${error.message}');
+}
+```
+
+- `source` 是 Lua 在错误信息里对代码块的称呼：传给 `run`、`load` 或 `loadModule` 的 `name`；没有名字的代码则是 `[string "..."]` 或 `(chunk)`。建议给每个代码块一个以 `=` 开头的名字。
+- 它们取自错误信息开头的位置，语法错误也有这个位置。信息里没有位置时（错误对象不是字符串、`error(message, 0)`、被中断或超时、Dart 函数失败），取的是当时正在执行的那一行。
+- 没有 Lua 代码在执行时两者都是 null，例如 Dart 传入了错误的参数。`LuaWorker` 会把它们一并带回。
