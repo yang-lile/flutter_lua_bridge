@@ -25,7 +25,7 @@ jobs:
     env:
       MDBOOK_VERSION: '0.5.4'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the links of the documentation
         run: python3 tool/check_docs.py
       - name: Install mdBook
@@ -35,7 +35,7 @@ jobs:
           curl -sSL "$url" | tar -xz -C "$RUNNER_TEMP/mdbook"
           echo "$RUNNER_TEMP/mdbook" >> "$GITHUB_PATH"
       - run: ./tool/build_docs.sh
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/book
 
@@ -47,4 +47,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
