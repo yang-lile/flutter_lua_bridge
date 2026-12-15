@@ -1,3 +1,8 @@
+## 0.3.2
+
+- Documentation only: the README is worded more plainly. The annotations
+  are the same.
+
 ## 0.3.1
 
 - Documentation only. The README links to the

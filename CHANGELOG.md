@@ -16,7 +16,7 @@ A release of a package has the git tag `<package>/<version>`, for example
 
 ## Since 0.4.1
 
-### flutter_lua_bridge 0.5.0, flutter_lua_bridge_codegen 0.5.0
+### flutter_lua_bridge 0.5.0, flutter_lua_bridge_codegen 0.5.0, flutter_lua_bridge_codegen_annotation 0.3.2
 
 - Breaking: a Lua string that is not valid UTF-8 arrives in Dart as a
   `Uint8List` instead of failing; `luaBytes()` reads the bytes of a Lua
@@ -30,6 +30,8 @@ A release of a package has the git tag `<package>/<version>`, for example
 - Arrays of numbers cross as one block: typed lists to Lua,
   `LuaTable.toFloat64List()` and `toInt64List()` from it.
 - A byte order mark is kept in a string and skipped before Lua source.
+- The READMEs of the three packages are worded more plainly; the
+  annotation package changes in nothing else.
 
 ### Experiments
 
