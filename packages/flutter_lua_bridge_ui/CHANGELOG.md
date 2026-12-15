@@ -1,3 +1,7 @@
+## 0.1.3
+
+- Requires `flutter_lua_bridge` 0.5.0.
+
 ## 0.1.2
 
 - Documentation only. The README is short and links to the package's page

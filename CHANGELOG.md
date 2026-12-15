@@ -14,6 +14,36 @@ The repository root is not a package. Each package keeps its own changelog:
 A release of a package has the git tag `<package>/<version>`, for example
 `flutter_lua_bridge/0.2.0`.
 
+## Since 0.4.1
+
+### flutter_lua_bridge 0.5.0, flutter_lua_bridge_codegen 0.5.0
+
+- Breaking: a Lua string that is not valid UTF-8 arrives in Dart as a
+  `Uint8List` instead of failing; `luaBytes()` reads the bytes of a Lua
+  string in either form, and `Uint8List` is a contract type.
+- `LuaRuntime.timeLimit` bounds one call into Lua on the isolate that
+  made it.
+- Lua code runs about twice as fast outside Windows: the interruption
+  hook is installed when an interruption arrives, not all the time.
+- `print` in Lua goes to Dart: `onPrint`, or Dart's `print`.
+- `LuaBridgeException.source` and `line` say where an error was raised.
+- Arrays of numbers cross as one block: typed lists to Lua,
+  `LuaTable.toFloat64List()` and `toInt64List()` from it.
+- A byte order mark is kept in a string and skipped before Lua source.
+
+### Experiments
+
+- The UI packages and `flutter_lua_bridge_remote` are at 0.1.3, for
+  `flutter_lua_bridge` 0.5.0.
+
+### Repository
+
+- [Performance compared with other script engines](docs/performance.md),
+  measured by
+  [`script_engine_benchmarks`](https://github.com/yang-lile/script_engine_benchmarks).
+- A group of tests on strings by encoding: UTF-8, ill formed UTF-8,
+  UTF-16, UTF-32 and the common legacy encodings.
+
 ## Since 0.3.0
 
 What changed after `flutter_lua_bridge/0.3.0`, across the repository, and

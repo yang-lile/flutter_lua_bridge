@@ -14,8 +14,8 @@ of this repository.
 
 ## The setup
 
-- `flutter_lua_bridge` as it is in this repository after 0.4.1, with Lua
-  5.4.9, on Flutter 3.50.1 (Dart 3.14.0). Release 0.4.1 itself takes about
+- `flutter_lua_bridge` 0.5.0, with Lua
+  5.4.9, on Flutter 3.50.1 (Dart 3.14.0). Release 0.4.1 takes about
   twice as long for the two workloads that only compute (7.0 ms for
   `fib(25)`, 8.1 ms for the loop): its interruption hook was always
   installed.

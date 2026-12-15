@@ -28,10 +28,10 @@ what a contract cannot describe, `LuaRuntime` runs Lua directly; see the
 
 ```yaml
 dependencies:
-  flutter_lua_bridge: ^0.4.0
+  flutter_lua_bridge: ^0.5.0
 dev_dependencies:
   build_runner: ^2.17.1
-  flutter_lua_bridge_codegen: ^0.4.0
+  flutter_lua_bridge_codegen: ^0.5.0
 ```
 
 ```sh

@@ -38,8 +38,8 @@ generates both sides from it. What that gives you:
   `dart run flutter_lua_bridge_codegen:run`.
 
 The price is a `build_runner` step, and a contract holds only `bool`,
-`int`, `double`, `String`, enums, data classes, lists and string-keyed maps
-of these. For anything else, see the second way below.
+`int`, `double`, `String`, `Uint8List`, enums, data classes, lists and
+string-keyed maps of these. For anything else, see the second way below.
 
 ```dart
 // Without a contract: names are strings, types are casts.
@@ -125,6 +125,24 @@ Day to day that is `run` / `eval`, `lua['name']` for globals,
 `lua.function` for a Dart function Lua calls, and `toDart()` to copy a
 table. Modules, Dart objects in Lua, coroutines and limits are in the
 [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html).
+
+## Performance
+
+Measured against the other script engines for Flutter, in a release build
+on macOS (Apple silicon), with `flutter_lua_bridge` 0.5.0 and Lua 5.4:
+
+| | `flutter_lua_bridge` | Others measured |
+| --- | ---: | ---: |
+| Create a runtime and load a script | 35 µs | 88 µs to 9.9 ms |
+| One call from Dart into the script | 254 ns | 385 ns to 22 µs |
+| One call from the script into Dart | 272 ns | 596 ns to 2.7 µs |
+| `fib(25)` inside the script | 3.4 ms | 4.5 ms to 4.7 s |
+| Added to a macOS app (two architectures) | 0.78 MB | 0.21 to 19.3 MB |
+
+The engines, the workloads and what the numbers mean are in
+[Performance compared with other engines](https://yang-lile.github.io/flutter_lua_bridge/performance.html);
+the measurements can be repeated with
+[`script_engine_benchmarks`](https://github.com/yang-lile/script_engine_benchmarks).
 
 ## Documentation
 
