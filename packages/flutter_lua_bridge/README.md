@@ -144,10 +144,10 @@ on macOS (Apple silicon), with `flutter_lua_bridge` 0.5.0 and Lua 5.4:
 
 | | `flutter_lua_bridge` | Others measured |
 | --- | ---: | ---: |
-| Create a runtime and load a script | 35 µs | 94 µs to 8.9 ms |
-| One call from Dart into the script | 293 ns | 388 ns to 22 µs |
-| One call from the script into Dart | 302 ns | 540 ns to 2.8 µs |
-| `fib(25)` inside the script | 3.4 ms | 5.0 ms to 5.0 s |
+| Create a runtime and load a script | 32 µs | 83 µs to 8.4 ms |
+| One call from Dart into the script | 243 ns | 344 ns to 21 µs |
+| One call from the script into Dart | 234 ns | 516 ns to 2.6 µs |
+| `fib(25)` inside the script | 2.9 ms | 4.5 ms to 4.4 s |
 | Added to a macOS app (two architectures) | 0.80 MB | 0.20 to 19.3 MB |
 
 The engines, the workloads and what the numbers mean are in
