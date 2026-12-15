@@ -560,15 +560,23 @@ static void test_error_location(flb_state *S) {
   code = "\nx = = 1";
   CHECK(flb_run(S, code, strlen(code), NULL, &out, &count) == FLB_ERROR_SYNTAX);
   CHECK(error_is_at(S, "(chunk)", 2));
-  code = "error(select(2, load('\\n\\nx = = 1')), 0)";
+  /* A message that only looks like a position is not one: a URL, the
+   * message of another chunk passed on, a name with a number. */
+  code = "\nerror('http://host:80: refused', 0)";
+  CHECK(flb_run(S, code, strlen(code), "=net.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "net.lua", 2));
+  code = "error(select(2, load('\\n\\nx = = 1', '=inner.lua')), 0)";
   CHECK(flb_run(S, code, strlen(code), "=outer.lua", &out, &count) == FLB_ERROR_RUNTIME);
-  {
-    size_t length = 0;
-    int32_t line = 0;
-    const char *source = flb_error_source(S, &length, &line);
-    CHECK(source && line == 3 && length > 10 && memcmp(source, "[string \"", 9) == 0);
-    CHECK(source && source[length - 1] == ']');
-  }
+  CHECK(error_is_at(S, "outer.lua", 1));
+  code = "\n\nerror('task:7: failed')";
+  CHECK(flb_run(S, code, strlen(code), "=job.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "job.lua", 3));
+  /* error(message, 2) blames the caller, in another chunk. */
+  code = "function check(v) if not v then error('missing', 2) end end";
+  OK(flb_run(S, code, strlen(code), "=lib.lua", &out, &count));
+  code = "\n\n\ncheck(nil)";
+  CHECK(flb_run(S, code, strlen(code), "=caller.lua", &out, &count) == FLB_ERROR_RUNTIME);
+  CHECK(error_is_at(S, "caller.lua", 4));
   /* An error object that is not a string, and a message without a
    * position: the line of the Lua function that raised it. */
   code = "local function f()\n  error({code = 7})\nend\nf()";

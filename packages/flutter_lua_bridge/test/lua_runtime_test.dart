@@ -252,6 +252,14 @@ void main() {
       (error.status, error.source, error.line),
       (LuaStatus.host, 'host.lua', 2),
     );
+    // Text that only looks like a position is not taken for one.
+    lua['fetch'] = lua.function((_) => throw 'http://host:80: refused');
+    error = failure(() => lua.run('\n\nfetch()', name: '=net.lua'));
+    expect((error.source, error.line), ('net.lua', 3));
+    error = failure(
+      () => lua.run('\nerror("job:7: failed", 0)', name: '=job.lua'),
+    );
+    expect((error.source, error.line), ('job.lua', 2));
     // A time limit: the line that was running.
     lua.timeLimit = const Duration(milliseconds: 20);
     error = failure(() => lua.run('\nwhile true do end', name: '=loop.lua'));

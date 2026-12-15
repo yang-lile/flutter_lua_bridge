@@ -185,6 +185,7 @@ struct flb_state {
    * raised: where it is, when the message does not say. */
   char raised_source[LUA_IDSIZE];
   int raised_line;
+  int message_located; /* the message starts with a position Lua wrote */
   /* The last failure raised by a host function, to recognise it when the
    * same error string comes back to the host. */
   char *host_failure;
@@ -552,6 +553,7 @@ static void clear_error(flb_state *S) {
   S->traceback_length = 0;
   S->host_error_id = 0;
   S->raised_line = 0;
+  S->message_located = 0;
   S->status = FLB_OK;
   S->override_status = 0;
 }
@@ -611,21 +613,6 @@ const char *flb_error_message(const flb_state *state, size_t *length) {
   return (state && state->message) ? state->message : "";
 }
 
-/* Remembers the line that the innermost Lua function of `L` is running. */
-static void record_raised(flb_state *S, lua_State *L) {
-  lua_Debug ar;
-  int level;
-  S->raised_line = 0;
-  for (level = 0; level < 32 && lua_getstack(L, level, &ar); level++) {
-    if (lua_getinfo(L, "Sl", &ar) && ar.currentline > 0) {
-      memcpy(S->raised_source, ar.short_src, LUA_IDSIZE);
-      S->raised_source[LUA_IDSIZE - 1] = '\0';
-      S->raised_line = ar.currentline;
-      return;
-    }
-  }
-}
-
 /*
  * The position that starts a message of Lua, `source:line: text`: the
  * length of the source and the line, or 0 when the message has none. A
@@ -663,13 +650,45 @@ static size_t message_position(const char *message, size_t length, int *line) {
   return i;
 }
 
+/*
+ * Remembers the line that the innermost Lua function of `L` is running,
+ * and whether the position that starts `message` (NULL if the error is not
+ * a string) was put there by Lua: its source is then a function on the
+ * stack, the one that raised the error or, with `error(message, level)`,
+ * one that called it. Any other text that happens to look like a position
+ * (`http://host:80: refused`) is not one.
+ */
+static void record_raised(flb_state *S, lua_State *L, const char *message,
+                          size_t length) {
+  lua_Debug ar;
+  int level, line = 0;
+  size_t size = message ? message_position(message, length, &line) : 0;
+  S->raised_line = 0;
+  S->message_located = 0;
+  for (level = 0; level < 64 && lua_getstack(L, level, &ar); level++) {
+    if (!lua_getinfo(L, "Sl", &ar) || ar.currentline <= 0) continue;
+    if (!S->raised_line) {
+      memcpy(S->raised_source, ar.short_src, LUA_IDSIZE);
+      S->raised_source[LUA_IDSIZE - 1] = '\0';
+      S->raised_line = ar.currentline;
+      if (!size) return;
+    }
+    if (strlen(ar.short_src) == size && memcmp(ar.short_src, message, size) == 0) {
+      S->message_located = 1;
+      return;
+    }
+  }
+}
+
 const char *flb_error_source(const flb_state *state, size_t *length,
                              int32_t *line) {
   int found = 0;
   size_t size = 0;
   const char *source = NULL;
   if (state && state->status != FLB_OK) {
-    if (state->message) {
+    /* A syntax error has no running function: its message says where. */
+    if (state->message &&
+        (state->message_located || state->status == FLB_ERROR_SYNTAX)) {
       size = message_position(state->message, state->message_length, &found);
     }
     if (size) {
@@ -1058,7 +1077,11 @@ static void copy_value(lua_State *L, int index, flb_value *out, copier *c,
 
 static int message_handler(lua_State *L) {
   const char *message = lua_type(L, 1) == LUA_TSTRING ? lua_tostring(L, 1) : NULL;
-  record_raised(state_of(L), L);
+  {
+    size_t length = 0;
+    const char *text = message ? lua_tolstring(L, 1, &length) : NULL;
+    record_raised(state_of(L), L, text, length);
+  }
   luaL_traceback(L, L, message, 1);
   lua_rawsetp(L, LUA_REGISTRYINDEX, &KEY_TRACEBACK);
   lua_settop(L, 1);
@@ -2653,7 +2676,11 @@ static int body_thread_traceback(lua_State *L) {
   const char *message = lua_type(o->thread, -1) == LUA_TSTRING
                             ? lua_tostring(o->thread, -1)
                             : NULL;
-  record_raised(o->S, o->thread);
+  {
+    size_t length = 0;
+    const char *text = message ? lua_tolstring(o->thread, -1, &length) : NULL;
+    record_raised(o->S, o->thread, text, length);
+  }
   luaL_traceback(L, o->thread, message, 0);
   lua_rawsetp(L, LUA_REGISTRYINDEX, &KEY_TRACEBACK);
   return 0;

@@ -446,9 +446,11 @@ try {
 - `source` is the chunk as Lua names it in messages: the `name` given to
   `run`, `load` or `loadModule`, or `[string "..."]` and `(chunk)` for
   code loaded without one. Give every chunk a name starting with `=`.
-- They come from the position that starts the message, which a syntax
-  error has too. When the message has none (an error object that is not a
-  string, `error(message, 0)`, an interruption or a time limit, a failed
-  Dart function) they are the line that was running.
+- They come from the position that Lua puts at the start of the message,
+  which a syntax error has too, so `error(message, 2)` points at the
+  caller. When Lua put none there (an error object that is not a string,
+  `error(message, 0)`, an interruption or a time limit, a failed Dart
+  function) they are the line that was running; text of your own that
+  looks like a position (`http://host:80: refused`) is not taken for one.
 - Both are null when no Lua code was running, as for a wrong argument
   given from Dart. A `LuaWorker` carries them across.

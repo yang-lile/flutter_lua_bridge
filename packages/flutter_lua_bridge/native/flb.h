@@ -231,9 +231,11 @@ FLB_API const char *flb_error_message(const flb_state *state, size_t *length);
  * Where the last error was raised: the chunk name as Lua shows it in
  * messages (`config.lua`, `[string "..."]`), not NUL terminated, and the
  * line, counted from 1. Taken from the position that starts the message
- * (`source:line: text`), which is also what a syntax error has; otherwise
- * from the innermost Lua function that was running, as for an error object
- * that is not a string or an interruption. NULL, with `line` 0, when no Lua
+ * (`source:line: text`) when Lua wrote it: for a syntax error, and when
+ * its source is a function on the stack, so that `error(message, 2)`
+ * points at the caller. Otherwise from the innermost Lua function that was
+ * running, as for an error object that is not a string, an interruption,
+ * or a message whose own text looks like a position. NULL, with `line` 0, when no Lua
  * code was involved. Valid until the next call on the state.
  */
 FLB_API const char *flb_error_source(const flb_state *state, size_t *length,

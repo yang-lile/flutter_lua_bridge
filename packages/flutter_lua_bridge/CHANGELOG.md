@@ -25,9 +25,10 @@
   as before.
 - `LuaBridgeException.source` and `line`: the chunk and the line where the
   error was raised, for an editor or a log. They are read from the
-  position that starts the message (a syntax error has one too) and
-  otherwise from the line that was running, as for an error object that
-  is not a string, an interruption or a time limit. A `LuaWorker` carries
+  position that Lua puts at the start of the message (a syntax error has
+  one too) and otherwise from the line that was running, as for an error
+  object that is not a string, an interruption or a time limit. Text of
+  the message itself that looks like a position is not taken for one. A `LuaWorker` carries
   them across.
 - `LuaRuntime.timeLimit`, also a parameter of `LuaRuntime.create`: the
   longest that one call into Lua may run. A call that runs longer fails
