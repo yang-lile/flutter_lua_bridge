@@ -152,7 +152,8 @@ on macOS (Apple silicon), with `flutter_lua_bridge` 0.5.0 and Lua 5.4:
 
 The engines, the workloads and what the numbers mean are in
 [Performance compared with other engines](https://yang-lile.github.io/flutter_lua_bridge/performance.html);
-the measurements can be repeated with
+the newest measurements are shown [as charts](https://yang-lile.github.io/script_engine_benchmarks/),
+and can be repeated with
 [`script_engine_benchmarks`](https://github.com/yang-lile/script_engine_benchmarks).
 
 ## Documentation

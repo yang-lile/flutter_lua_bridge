@@ -27,8 +27,9 @@ of this repository.
   round, a workload runs for 1.5 seconds (at least 7 times) after a
   warm-up; each time below is the median of the medians of the rounds.
   Timings vary from run to run on a machine in normal use: the
-  [report](https://github.com/yang-lile/script_engine_benchmarks/blob/main/results/REPORT.md)
-  has the lowest and the highest sample behind each number.
+  [report with charts](https://yang-lile.github.io/script_engine_benchmarks/)
+  shows the spread of the samples behind each number, and is updated with
+  every new measurement.
 - The app size is what the engine adds to the smallest macOS app that uses
   it, installed, in a release build that holds both arm64 and x86_64 code.
   A phone app holds one architecture, so expect about half.
