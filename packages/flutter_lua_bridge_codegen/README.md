@@ -1,29 +1,38 @@
 # flutter_lua_bridge_codegen
 
-`build_runner` builders for
-[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge): describe
-an API in Dart, implement it in Teal or Lua, and call it with generated, typed
-code in both directions. Teal is compiled by a bundled compiler; no Lua
-toolchain is installed and only Lua is shipped.
+The code generator for
+[`flutter_lua_bridge`](https://pub.dev/packages/flutter_lua_bridge), as
+`build_runner` builders. You declare an API as a Dart abstract class and
+implement it in Teal or Lua. The generator writes typed code for calls in
+both directions: from Dart to Lua and from Lua to Dart. A bundled compiler
+compiles Teal, so no Lua toolchain has to be installed, and the app
+contains only Lua.
 
-Why describe the API as a contract instead of calling Lua by name:
+The documentation calls the Dart abstract class a *contract*: a type
+specification that both languages must satisfy. Compared with calling Lua
+functions by name, it has these advantages:
 
-- **The two sides cannot drift apart.** Both are generated from one Dart
-  file; a renamed method or a changed type fails the build, in Dart and in
-  Teal, instead of crashing after release.
-- **Values are checked at the boundary.** A wrong type from Lua is a
-  `LuaTypeException` naming the value (`BattleApi.damage.result`), what
-  was expected and what came back.
-- **Each side sees its own language.** Dart gets a client that
-  `implements` your interface, with data classes and enums converted; Lua
-  gets Teal declarations, so the editor completes it and the build checks
-  it. A missing method is reported by name when the script loads.
-- **Lua is tested without the app**, with the `run` command below.
+- **Dart and Lua stay consistent.** Both sides are generated from one
+  Dart file. If a method is renamed or a type is changed, the build fails
+  in Dart and in Teal. The mismatch is found at build time, not in a
+  released app.
+- **Values are checked when they cross between the languages.** A value
+  of the wrong type from Lua causes a `LuaTypeException`. The exception
+  names the value (`BattleApi.damage.result`), the expected type and the
+  actual value.
+- **Each side is written in its own language, with types.** Dart gets a
+  client that `implements` your interface and converts data classes and
+  enums. Lua gets Teal declarations, so the editor completes the code and
+  the build type checks it. A method that the script does not implement
+  is reported by name when the script is loaded.
+- **Lua can be tested without starting the app**, with the `run` command
+  shown below.
 
-The price is a `build_runner` step and a fixed set of types: `bool`,
-`int`, `double`, `String`, enums, data classes, `List<T>`,
-`Map<String, T>` and their nullable forms. For
-what a contract cannot describe, `LuaRuntime` runs Lua directly; see the
+Requirements and limits: the project needs a `build_runner` step, and an
+interface can use only these types: `bool`, `int`, `double`, `String`,
+`Uint8List`, enums, data classes, `List<T>`, `Map<String, T>` and their
+nullable forms. For code that these types cannot describe, `LuaRuntime`
+runs Lua directly; see the
 [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html).
 
 ```yaml
@@ -42,7 +51,7 @@ dart run flutter_lua_bridge_codegen:run       # run lua/test without the app
 
 ## How it works
 
-1. Write a contract under `lib/bridge/`:
+1. Declare the interface in a file under `lib/bridge/`:
 
    ```dart
    import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
@@ -66,8 +75,8 @@ dart run flutter_lua_bridge_codegen:run       # run lua/test without the app
    }
    ```
 
-2. Implement it in `lua/src/battle.tl`, type checked against the generated
-   declarations:
+2. Implement it in `lua/src/battle.tl`. The build type checks this file
+   against the generated declarations:
 
    ```lua
    local bridge = require("battle_bridge")
@@ -94,23 +103,23 @@ dart run flutter_lua_bridge_codegen:run       # run lua/test without the app
    final damage = battle.calculateDamage(attacker, defender); // int
    ```
 
-The client `implements BattleApi`; a failed call throws a
-`LuaBridgeException` whose `status` says what went wrong.
+The client `implements BattleApi`. A call that fails throws a
+`LuaBridgeException`; its `status` identifies the kind of failure.
 
 ## Documentation
 
 On the documentation site, also [in Chinese](https://yang-lile.github.io/flutter_lua_bridge/zh/) (中文):
 
-- [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html): the whole workflow step by
-  step, which files you write and which are generated, and what each
-  failure means.
-- [Code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html): contract rules,
-  asynchronous methods, interface inheritance, `build.yaml` options,
+- [Getting started](https://yang-lile.github.io/flutter_lua_bridge/getting-started.html): the complete workflow step
+  by step, the files you write and the files that are generated, and the
+  meaning of each failure.
+- [Code generator reference](https://yang-lile.github.io/flutter_lua_bridge/codegen-guide.html): supported types and
+  rules, asynchronous methods, interface inheritance, `build.yaml` options,
   `tlconfig.lua`, the `run` command and the bundled Teal compiler.
-- [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html): `LuaRuntime` for what a contract
-  cannot describe.
-- [Loading Lua at runtime](https://yang-lile.github.io/flutter_lua_bridge/dynamic-lua.html): delivering scripts from
-  a server (a technical exploration; read
+- [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html): `LuaRuntime`, for code that a
+  typed interface cannot describe.
+- [Loading Lua at runtime](https://yang-lile.github.io/flutter_lua_bridge/dynamic-lua.html): loading scripts from
+  a server (experimental; read
   [Store compliance](https://yang-lile.github.io/flutter_lua_bridge/store-compliance.html) first).
 - [Example app](https://github.com/yang-lile/flutter_lua_bridge/tree/main/examples/flutter_lua_bridge_example):
-  nine chapters, from running Lua to a card battle game.
+  nine chapters, from a first Lua script to a card battle game.
