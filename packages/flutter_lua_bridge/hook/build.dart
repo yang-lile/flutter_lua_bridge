@@ -45,7 +45,10 @@ Future<void> main(List<String> args) async {
         sources: sources,
         includes: [luaSource.sourceDirectory.toFilePath(), 'native'],
         libraries: switch (input.config.code.targetOS) {
-          OS.linux || OS.android => ['m', 'dl'],
+          // The interruption signal and the deadline watcher need threads,
+          // which bionic keeps in libc.
+          OS.linux => ['m', 'dl', 'pthread'],
+          OS.android => ['m', 'dl'],
           OS.macOS || OS.iOS => ['m'],
           _ => [],
         },

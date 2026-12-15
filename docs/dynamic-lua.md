@@ -32,7 +32,7 @@ contract.
 | Target the app's **Lua release** (5.4 unless it chose another) | Syntax errors, or different results |
 | Use only what the **sandbox** opens (no `io`, `os`, `debug` by default) | "attempt to index a nil value (global 'io')" |
 | `require` only modules the **app loaded** first | "module 'formulas' not found" |
-| Stay under the **memory limit** and **return promptly** | `LuaStatus.memory`; a script that never returns blocks the isolate, unless it runs in a [`LuaWorker`](runtime-api.md#a-background-isolate) |
+| Stay under the **memory limit** and **return promptly** | `LuaStatus.memory`; a script that runs longer than the runtime's `timeLimit` fails with `LuaStatus.interrupted`. Without a limit, a script that never returns blocks the isolate, unless it runs in a [`LuaWorker`](runtime-api.md#a-background-isolate) |
 
 The bridge checks the methods, the types and the modules. The rest is
 yours: build and test the script with the same source as the app release

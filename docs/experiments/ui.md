@@ -266,5 +266,6 @@ measures the same cases with `flutter test` and compares them with a
 baseline.
 
 Lua runs synchronously on the isolate that created the runtime. Give the
-runtime a memory limit for code you do not trust, and keep long work out of
-event handlers.
+runtime a memory limit and a
+[time limit](../runtime-api.md#limits-and-the-sandbox) for code you do not
+trust, and keep long work out of event handlers.

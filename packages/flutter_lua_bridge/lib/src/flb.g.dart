@@ -302,8 +302,20 @@ external int flb_globals(
 /// code cannot catch the interruption: a call whose Lua code caught it and
 /// returned fails as well. It is cleared when the outermost call starts and
 /// when it returns to the host, so an interruption while no Lua code runs has
-/// no effect. Interruption is checked every
-/// `flb_set_interrupt_interval` VM instructions (default 1000, 0 disables).
+/// no effect.
+///
+/// On POSIX systems an interruption is delivered on demand: nothing checks
+/// for it while Lua code runs, which a hook would slow down. `flb_interrupt`
+/// sends the signal FLB_INTERRUPT_SIGNAL (SIGURG unless the library is built
+/// with another) to the thread that runs the Lua code, whose handler installs
+/// the hook that stops it, and passes the signal on to a handler that was
+/// there before. Elsewhere, and where the handler cannot be installed, a hook
+/// checks every 1000 VM instructions.
+///
+/// `flb_set_interrupt_interval` makes the hook of the current Lua thread, and
+/// of the coroutines created from then on, check every `instructions` VM
+/// instructions as well. 0, the default where interruptions are delivered on
+/// demand, removes it: where they are not, nothing can then interrupt.
 @ffi.Native<ffi.Void Function(ffi.Pointer<flb_state>)>()
 external void flb_interrupt(ffi.Pointer<flb_state> state);
 
@@ -383,6 +395,26 @@ external int flb_next(
   ffi.Pointer<flb_value> key,
   ffi.Pointer<ffi.Pointer<flb_value>> out,
   ffi.Pointer<ffi.Int32> has_next,
+);
+
+/// The sequence part as one block of numbers: `out` receives one value of
+/// `type`, FLB_NUMBERS (every element as a double) or FLB_INTEGERS (every
+/// element as an int64_t). Read with raw access. Fails with
+/// FLB_ERROR_ARGUMENT when an element is not a number or, for FLB_INTEGERS,
+/// has no exact integer value; a string is never converted.
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<flb_state>,
+    flb_ref,
+    ffi.Int32,
+    ffi.Pointer<ffi.Pointer<flb_value>>,
+  )
+>()
+external int flb_numbers(
+  ffi.Pointer<flb_state> state,
+  int table,
+  int type,
+  ffi.Pointer<ffi.Pointer<flb_value>> out,
 );
 
 /// Creates a userdata standing for the host object `object_id`, using a
@@ -633,6 +665,12 @@ external int flb_set_module(
   ffi.Pointer<flb_value> value,
 );
 
+@ffi.Native<ffi.Void Function(ffi.Pointer<flb_state>, ffi.Int64)>()
+external void flb_set_time_limit(
+  ffi.Pointer<flb_state> state,
+  int microseconds,
+);
+
 /// Drops the owner's hold on the state, closing it first if needed. Thread
 /// safe and usable as a native finalizer (`void (*)(void *)`). The state is
 /// freed once every reference token has been released as well.
@@ -684,6 +722,20 @@ external int flb_thread_status(
   int thread,
   ffi.Pointer<ffi.Int32> out,
 );
+
+/// The longest that one outermost call may run, in microseconds of wall
+/// clock time; 0, the default, for no limit. A call that runs longer fails
+/// with FLB_ERROR_INTERRUPTED and the message "timed out", exactly as if
+/// `flb_interrupt` had been called at that moment. The clock starts when the
+/// host enters Lua (each `flb_resume` of a coroutine is a call of its own) and
+/// includes the time spent in host functions. Where interruptions are
+/// delivered on demand, one thread of the process watches the deadlines of
+/// all states and sleeps while no limited call runs; elsewhere the hook reads
+/// the clock, and setting a limit turns it on. A host or C library function
+/// that is running is not stopped until it returns. Set from
+/// a host function, the limit also applies to the running call, from now.
+@ffi.Native<ffi.Int64 Function(ffi.Pointer<flb_state>)>()
+external int flb_time_limit(ffi.Pointer<flb_state> state);
 
 /// Reference tokens let a garbage-collected host release references from a
 /// finalizer on any thread. A token takes over ownership of `ref`.
@@ -737,7 +789,7 @@ external int flb_yield(
   int count,
 );
 
-const int FLB_ABI_VERSION = 2;
+const int FLB_ABI_VERSION = 3;
 
 const int FLB_BOOLEAN = 1;
 
@@ -772,6 +824,8 @@ const int FLB_GC_STEP = 3;
 const int FLB_GC_STOP = 1;
 
 const int FLB_INTEGER = 2;
+
+const int FLB_INTEGERS = 12;
 
 const int FLB_LIBS_ALL = 2047;
 
@@ -808,6 +862,8 @@ const int FLB_MODE_TEXT = 1;
 const int FLB_NIL = 0;
 
 const int FLB_NUMBER = 3;
+
+const int FLB_NUMBERS = 11;
 
 const int FLB_OK = 0;
 
@@ -919,6 +975,8 @@ final class flb_state extends ffi.Opaque {}
 /// FLB_LIGHTUSERDATA   i (the pointer value)
 /// FLB_TABLE_VALUE     items, length (number of key/value pairs; items holds
 /// key0, value0, key1, value1, ...)
+/// FLB_NUMBERS         bytes (an array of double), length (its elements)
+/// FLB_INTEGERS        bytes (an array of int64_t), length (its elements)
 ///
 /// When the host passes a value in, string bytes are copied and references are
 /// borrowed (the host keeps ownership). When the host receives a value,
@@ -928,6 +986,12 @@ final class flb_state extends ffi.Opaque {}
 /// Lua table from it (nested up to 64 levels). The host receives
 /// FLB_TABLE_VALUE only from flb_copy and in the arguments of a host function
 /// created with FLB_FUNCTION_BY_VALUE.
+///
+/// Every function that takes values also accepts FLB_NUMBERS and FLB_INTEGERS
+/// and builds a new Lua table with the elements at 1..length, as floats or as
+/// integers. It is what a FLB_TABLE_VALUE of the same numbers builds, without
+/// a flb_value per element and without the limit of 100000 values. The host
+/// receives them only from flb_numbers.
 final class flb_value extends ffi.Struct {
   @ffi.Int32()
   external int type;

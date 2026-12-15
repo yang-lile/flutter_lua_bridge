@@ -76,8 +76,9 @@ class LuaViewController {
 /// a [LuaComponentWidget] that rebuilds on its own, so an update costs the
 /// size of the changed components, not of the whole tree.
 ///
-/// Lua runs synchronously on the calling isolate; set a memory limit on
-/// [runtime] for code you do not trust.
+/// Lua runs synchronously on the calling isolate; set a memory limit and a
+/// time limit (`LuaRuntime.timeLimit`) on [runtime] for code you do not
+/// trust.
 class LuaView extends StatefulWidget {
   const LuaView({
     super.key,

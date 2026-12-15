@@ -15,6 +15,18 @@ shipping = { free_above = 99, regions = { "华东", "华南" } }
 name_bytes = #shop_name
 name_characters = utf8.len(shop_name)
 
+-- An array of numbers: Dart passes a Float64List, which arrives as an
+-- ordinary table, and reads the result with toFloat64List().
+function moving_average(prices, window)
+  local result, sum = {}, 0
+  for i = 1, #prices do
+    sum = sum + prices[i]
+    if i > window then sum = sum - prices[i - window] end
+    if i >= window then result[#result + 1] = sum / window end
+  end
+  return result
+end
+
 -- A function Dart calls with arguments.
 function greeting(name, visits)
   if visits > 1 then

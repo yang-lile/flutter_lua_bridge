@@ -72,7 +72,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chapter5Intro =>
-      'LuaRuntime 在创建它的 isolate 上运行。不开后台 isolate 时，耗时的 Lua 调用直接占住界面线程，应用会卡住直到它返回：注意转圈动画会停住。LuaWorker 在后台 isolate 上运行自己的 runtime，动画照常转动。两个都运行一次，对比界面卡住的时间。超时连死循环也能停下。';
+      'LuaRuntime 在创建它的 isolate 上运行。不开后台 isolate 时，耗时的 Lua 调用直接占住界面线程，应用会卡住直到它返回：注意转圈动画会停住。LuaWorker 在后台 isolate 上运行自己的 runtime，动画照常转动。两个都运行一次，对比界面卡住的时间。超时连死循环也能停下。Lua 必须留在界面线程上时，给 runtime 设置时间上限，本会卡死应用的脚本就变成一个错误。';
 
   @override
   String get chapter5OnUi => '不开 isolate：Lua 直接在界面线程上运行';
@@ -82,6 +82,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chapter5Forever => '死循环，500 毫秒超时';
+
+  @override
+  String get chapter5ForeverOnUi => '界面线程上的死循环，200 毫秒时间上限';
 
   @override
   String get chapter5Typed => '类型化契约放进 worker：typed_worker.dart';

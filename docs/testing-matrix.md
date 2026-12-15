@@ -44,7 +44,7 @@ Implemented in `packages/flutter_lua_bridge_codegen_annotation/test/annotations_
 - A rejected value throws `LuaTypeException` with its path, the expected
   type, the actual value and `LuaStatus.type`.
 - `LuaRuntime` covers execution, values and handles, errors with tracebacks,
-  host functions, modules, memory limit and interrupt, and asynchronous
+  host functions, modules, memory limit, time limit and interrupt, and asynchronous
   Dart functions: waiting, failed futures, the places where Lua cannot
   wait, and interrupt or close while a call waits.
 - Native sanitizer coverage validates the shim on every bundled Lua release.

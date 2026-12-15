@@ -1,4 +1,6 @@
 // Chapter 1: run a Lua file and read what it leaves in its globals.
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +31,12 @@ Future<List<String>> readConfig() async {
     final first = greeting.call(['Ada', 1]).single;
     final again = greeting.call(['Ada', 3]).single;
 
+    // A long array of numbers crosses as one block in both directions.
+    final prices = Float64List.fromList([10, 12, 14, 13, 15, 18]);
+    final average = lua['moving_average'] as LuaFunction;
+    final smoothed = (average.call([prices, 3]).single as LuaTable)
+        .toFloat64List();
+
     return [
       'shop_name = $shopName',
       'page_size = $pageSize',
@@ -36,6 +44,7 @@ Future<List<String>> readConfig() async {
       'shipping = $shipping',
       'name_bytes = ${lua['name_bytes']}, '
           'name_characters = ${lua['name_characters']}',
+      'moving_average(prices, 3) = $smoothed',
       'greeting("Ada", 1) = $first',
       'greeting("Ada", 3) = $again',
     ];

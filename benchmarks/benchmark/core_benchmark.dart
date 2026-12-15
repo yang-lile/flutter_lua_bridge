@@ -2,6 +2,8 @@
 // copying data across, waiting for a Future, and a LuaWorker.
 //
 //   fvm flutter test benchmark/core_benchmark.dart
+import 'dart:typed_data';
+
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:flutter_lua_bridge_benchmarks/report.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,11 @@ function shapes(n)
   for i = 1, n do
     list[i] = { op = "circle", x = i * 1.5, y = i * 0.5, r = 4, color = 0xff00aaff }
   end
+  return list
+end
+function ramp(n)
+  local list = {}
+  for i = 1, n do list[i] = i * 0.5 end
   return list
 end
 function count(list) return #list end
@@ -36,6 +43,22 @@ void main() {
     addTearDown(lua.close);
     report.add('run.small_chunk', measure(() => lua.run('return 1 + 1')));
     report.add('run.define_functions', measure(() => lua.run(_shapes)));
+  });
+
+  test('time limit', () {
+    // What reading the clock at every interruption check costs: the same
+    // loop of a million iterations without and with a limit.
+    final lua = LuaRuntime.create();
+    addTearDown(lua.close);
+    final loop = lua.load(
+      'local n = 0 for i = 1, 1000000 do n = n + i % 7 end return n',
+    );
+    report.add('vm.loop_1m', measure(loop.call, rounds: 30, warmup: 5));
+    lua.timeLimit = const Duration(seconds: 10);
+    report.add(
+      'vm.loop_1m_time_limit',
+      measure(loop.call, rounds: 30, warmup: 5),
+    );
   });
 
   test('calls', () {
@@ -102,6 +125,24 @@ void main() {
       ];
       report.add('data.dart_to_lua.$n', measure(() => count.call([list])));
     }
+
+    // 10000 numbers, as the points of a chart or the samples of a signal:
+    // value by value, then as one block.
+    const samples = 10000;
+    final ramp =
+        (lua['ramp'] as LuaFunction).call([samples]).single as LuaTable;
+    report.add('data.numbers.lua_to_dart.by_value', measure(ramp.toDart));
+    report.add('data.numbers.lua_to_dart.block', measure(ramp.toFloat64List));
+    final plain = List<double>.generate(samples, (i) => i * 0.5);
+    final typed = Float64List.fromList(plain);
+    report.add(
+      'data.numbers.dart_to_lua.by_value',
+      measure(() => count.call([plain])),
+    );
+    report.add(
+      'data.numbers.dart_to_lua.block',
+      measure(() => count.call([typed])),
+    );
 
     final text = 'Lua 字符串 ' * 10000; // About 140 KB of UTF-8.
     report.add(

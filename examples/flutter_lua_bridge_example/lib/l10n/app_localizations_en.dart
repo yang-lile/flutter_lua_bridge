@@ -77,7 +77,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chapter5Intro =>
-      'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop.';
+      'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop. When Lua has to stay on the UI thread, a time limit on the runtime turns a script that would freeze the app into an error.';
 
   @override
   String get chapter5OnUi => 'No isolate: Lua runs on the UI thread';
@@ -87,6 +87,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chapter5Forever => 'Endless loop, 500 ms timeout';
+
+  @override
+  String get chapter5ForeverOnUi =>
+      'Endless loop on the UI thread, 200 ms time limit';
 
   @override
   String get chapter5Typed => 'A typed contract in a worker: typed_worker.dart';

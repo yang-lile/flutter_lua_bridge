@@ -1,10 +1,18 @@
 /* Native tests for flb. Built and run with sanitizers by tool/test_native.py
  * against every bundled Lua release. */
+#if defined(__linux__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L /* nanosleep and threads under -std=c99 */
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "flb.h"
+
+#if !defined(_WIN32)
+#include <pthread.h>
+#include <time.h>
+#endif
 
 static int checks = 0;
 
@@ -103,7 +111,8 @@ enum {
   FN_LOADER = 7,
   FN_SEARCHER = 8,
   FN_AWAIT = 9,
-  FN_CAN_YIELD = 10
+  FN_CAN_YIELD = 10,
+  FN_INTERRUPT_AWAIT = 11
 };
 
 static int released_functions = 0;
@@ -194,6 +203,10 @@ static void host_call(flb_state *S, int64_t id, const flb_value *args,
       }
       return;
     }
+    case FN_INTERRUPT_AWAIT:
+      flb_interrupt(S);
+      OK(flb_yield(S, args, count));
+      return;
     case FN_AWAIT:
       /* Suspends the calling coroutine, yielding the arguments. */
       OK(flb_yield(S, args, count));
@@ -506,6 +519,107 @@ static void test_host_functions(flb_state *S) {
     OK(flb_gc(S, FLB_GC_COLLECT));
     CHECK(released_functions == before + 1);
   }
+}
+
+static void test_numbers(flb_state *S) {
+  const flb_value *out = NULL;
+  double floats[3] = {0.5, -2.0, 1e300};
+  int64_t integers[3] = {1, -2, INT64_MAX};
+  double read_floats[4];
+  int64_t read_integers[3];
+  flb_value value, pairs[2], table;
+  flb_ref ref;
+  int64_t *many;
+
+  /* Host -> Lua: one block becomes a table of floats or of integers. */
+  memset(&value, 0, sizeof(value));
+  value.type = FLB_NUMBERS;
+  value.bytes = (const char *)floats;
+  value.length = 3;
+  OK(flb_set_global(S, "floats", &value));
+  out = eval(S, "return #floats == 3 and math.type(floats[2]) == 'float' and "
+                "floats[1] + floats[2] == -1.5 and floats[3] == 1e300 and "
+                "floats[4] == nil and floats[0] == nil");
+  CHECK(out->type == FLB_BOOLEAN && out->i == 1);
+  value.type = FLB_INTEGERS;
+  value.bytes = (const char *)integers;
+  OK(flb_set_global(S, "integers", &value));
+  out = eval(S, "return #integers == 3 and math.type(integers[1]) == 'integer' "
+                "and integers[2] == -2 and integers[3] == math.maxinteger");
+  CHECK(out->type == FLB_BOOLEAN && out->i == 1);
+  /* An empty block is an empty table, and a block can be nested. */
+  value.length = 0;
+  value.bytes = NULL;
+  OK(flb_set_global(S, "integers", &value));
+  out = eval(S, "return type(integers) == 'table' and next(integers) == nil");
+  CHECK(out->type == FLB_BOOLEAN && out->i == 1);
+  value.type = FLB_NUMBERS;
+  value.bytes = (const char *)floats;
+  value.length = 2;
+  pairs[0] = string("x");
+  pairs[1] = value;
+  memset(&table, 0, sizeof(table));
+  table.type = FLB_TABLE_VALUE;
+  table.items = pairs;
+  table.length = 1;
+  OK(flb_set_global(S, "nested", &table));
+  out = eval(S, "return #nested.x == 2 and nested.x[2] == -2.0");
+  CHECK(out->type == FLB_BOOLEAN && out->i == 1);
+  value.length = 1;
+  value.bytes = NULL;
+  CHECK(flb_set_global(S, "bad", &value) == FLB_ERROR_ARGUMENT);
+
+  /* Lua -> host: the sequence part as one block. */
+  out = eval(S, "return {1, 2.5, -3, 2^53}");
+  ref = out->i;
+  OK(flb_numbers(S, ref, FLB_NUMBERS, &out));
+  CHECK(out->type == FLB_NUMBERS && out->length == 4);
+  memcpy(read_floats, out->bytes, sizeof(read_floats));
+  CHECK(read_floats[0] == 1.0 && read_floats[1] == 2.5 && read_floats[2] == -3.0);
+  CHECK(read_floats[3] == 9007199254740992.0);
+  CHECK(flb_numbers(S, ref, FLB_INTEGERS, &out) == FLB_ERROR_ARGUMENT);
+  CHECK(message_contains(S, "element 2 is not an integer"));
+  CHECK(flb_numbers(S, ref, FLB_TABLE_VALUE, &out) == FLB_ERROR_ARGUMENT);
+  OK(flb_release(S, ref));
+  out = eval(S, "return {7, 8.0, math.mininteger}");
+  ref = out->i;
+  OK(flb_numbers(S, ref, FLB_INTEGERS, &out));
+  CHECK(out->type == FLB_INTEGERS && out->length == 3);
+  memcpy(read_integers, out->bytes, sizeof(read_integers));
+  CHECK(read_integers[0] == 7 && read_integers[1] == 8 && read_integers[2] == INT64_MIN);
+  OK(flb_release(S, ref));
+  /* Strings are not converted, and a metamethod is not consulted. */
+  out = eval(S, "return {1, '2'}");
+  ref = out->i;
+  CHECK(flb_numbers(S, ref, FLB_NUMBERS, &out) == FLB_ERROR_ARGUMENT);
+  CHECK(message_contains(S, "element 2 is a string"));
+  CHECK(flb_numbers(S, ref, FLB_INTEGERS, &out) == FLB_ERROR_ARGUMENT);
+  OK(flb_release(S, ref));
+  out = eval(S, "return setmetatable({}, {__len = function() return 5 end, "
+                "__index = function() error('no') end})");
+  ref = out->i;
+  OK(flb_numbers(S, ref, FLB_NUMBERS, &out));
+  CHECK(out->type == FLB_NUMBERS && out->length == 0);
+  OK(flb_release(S, ref));
+  CHECK(flb_numbers(S, 999999, FLB_NUMBERS, &out) == FLB_ERROR_ARGUMENT);
+  /* A block that the by-value limit of 100000 values would refuse. */
+  out = eval(S, "local t = {} for i = 1, 200000 do t[i] = i end return t");
+  ref = out->i;
+  OK(flb_numbers(S, ref, FLB_INTEGERS, &out));
+  CHECK(out->length == 200000);
+  /* A result lives until the next call: copy it before passing it back. */
+  many = malloc(200000 * sizeof(int64_t));
+  memcpy(many, out->bytes, 200000 * sizeof(int64_t));
+  value.type = FLB_INTEGERS;
+  value.bytes = (const char *)many;
+  value.length = 200000;
+  OK(flb_set_global(S, "many", &value));
+  free(many);
+  OK(flb_release(S, ref));
+  out = eval(S, "return #many == 200000 and many[200000] == 200000");
+  CHECK(out->type == FLB_BOOLEAN && out->i == 1);
+  eval(S, "floats, integers, nested, many = nil return true");
+  CHECK(strcmp(flb_type_name(FLB_NUMBERS), "numbers") == 0);
 }
 
 static void test_by_value(flb_state *S) {
@@ -903,8 +1017,8 @@ static void test_yielding_host_functions(flb_state *S) {
 
   /* A resume that is interrupted fails even when its code ended by
    * suspending in a host function; the coroutine stays suspended there. */
-  set_host_function(S, "interrupt", FN_INTERRUPT);
-  thread = coroutine_of(S, "return function() interrupt() return await() end");
+  set_host_function(S, "interrupt_await", FN_INTERRUPT_AWAIT);
+  thread = coroutine_of(S, "return function() return interrupt_await() end");
   CHECK(flb_resume(S, thread, NULL, 0, Y, &out, &count) == FLB_ERROR_INTERRUPTED);
   CHECK(message_contains(S, "interrupted"));
   CHECK(flb_thread_status(S, thread, &status) == FLB_OK && status == FLB_THREAD_SUSPENDED);
@@ -986,6 +1100,152 @@ static void test_memory_limit(void) {
   CHECK(eval(S, "return 1 + 1")->i == 2);
   CHECK(flb_memory_used(S) < baseline + 256 * 1024);
   flb_state_release(S);
+}
+
+static void test_time_limit(void) {
+  flb_state *S = open(FLB_LIBS_SAFE, 0);
+  const char *code = "while true do end";
+  CHECK(flb_time_limit(S) == 0);
+  flb_set_time_limit(S, 20000);
+  CHECK(flb_time_limit(S) == 20000);
+  CHECK(flb_run(S, code, strlen(code), NULL, NULL, NULL) == FLB_ERROR_INTERRUPTED);
+  CHECK(message_contains(S, "timed out"));
+
+  /* Lua code cannot swallow it, in a coroutine either. */
+  code = "while true do pcall(function() while true do end end) end";
+  CHECK(flb_run(S, code, strlen(code), NULL, NULL, NULL) == FLB_ERROR_INTERRUPTED);
+  code = "local co = coroutine.wrap(function() while true do end end)\n"
+         "while true do pcall(co) end";
+  CHECK(flb_run(S, code, strlen(code), NULL, NULL, NULL) == FLB_ERROR_INTERRUPTED);
+  CHECK(message_contains(S, "timed out"));
+
+  /* Each call has the whole limit, and the state stays usable. */
+  CHECK(eval(S, "local n = 0 for i = 1, 100000 do n = n + i end return n")->i ==
+        5000050000LL);
+
+  /* An interruption is still reported as one. */
+  set_host_function(S, "interrupt", FN_INTERRUPT);
+  code = "interrupt() while true do end";
+  CHECK(flb_run(S, code, strlen(code), NULL, NULL, NULL) == FLB_ERROR_INTERRUPTED);
+  CHECK(message_contains(S, "interrupted"));
+
+  /* Without a limit the same loop ends on its own. */
+  flb_set_time_limit(S, 0);
+  CHECK(eval(S, "local n = 0 for i = 1, 3000000 do n = n + 1 end return n")->i ==
+        3000000);
+  flb_set_time_limit(S, -5);
+  CHECK(flb_time_limit(S) == 0);
+  flb_state_release(S);
+}
+
+#if !defined(_WIN32)
+static void sleep_ms(long ms) {
+  struct timespec wait;
+  wait.tv_sec = ms / 1000;
+  wait.tv_nsec = (ms % 1000) * 1000000L;
+  nanosleep(&wait, NULL);
+}
+
+static void *interrupt_later(void *state) {
+  sleep_ms(20);
+  flb_interrupt(state);
+  return NULL;
+}
+
+/* Runs `code`, which never ends, and interrupts it from another thread. */
+static void interrupted_from_outside(flb_state *S, const char *code) {
+  pthread_t thread;
+  CHECK(pthread_create(&thread, NULL, interrupt_later, S) == 0);
+  CHECK(flb_run(S, code, strlen(code), NULL, NULL, NULL) == FLB_ERROR_INTERRUPTED);
+  CHECK(message_contains(S, "interrupted"));
+  pthread_join(thread, NULL);
+}
+#endif
+
+/* An interruption that arrives from another thread while the code runs: the
+ * case that a hook installed on demand has to get right. */
+static void test_interrupt_from_another_thread(void) {
+#if !defined(_WIN32)
+  int polling;
+  for (polling = 0; polling < 2; polling++) {
+    flb_state *S = open(FLB_LIBS_SAFE, 0);
+    flb_ref thread, function;
+    const flb_value *results;
+    size_t count;
+    pthread_t interrupter;
+    const char *code;
+    if (polling) OK(flb_set_interrupt_interval(S, 1000));
+    interrupted_from_outside(S, "while true do end");
+    interrupted_from_outside(
+        S, "while true do pcall(function() while true do end end) end");
+    /* In a coroutine, however it was started and however deep. */
+    interrupted_from_outside(
+        S, "local co = coroutine.wrap(function() while true do end end)\n"
+           "while true do pcall(co) end");
+    interrupted_from_outside(
+        S, "local inner = coroutine.create(function() while true do end end)\n"
+           "local outer = coroutine.create(function() coroutine.resume(inner) end)\n"
+           "return coroutine.resume(outer)");
+    /* A coroutine that was suspended when the interruption arrived, and is
+     * resumed by code that caught it. */
+    interrupted_from_outside(
+        S, "local idle = coroutine.wrap(function()\n"
+           "  coroutine.yield() while true do end end)\n"
+           "idle()\n"
+           "pcall(function() while true do end end)\n"
+           "idle()");
+    /* A coroutine the host resumes. */
+    code = "return function() while true do end end";
+    OK(flb_run(S, code, strlen(code), NULL, &results, &count));
+    function = results[0].i;
+    OK(flb_thread_new(S, function, &thread));
+    CHECK(pthread_create(&interrupter, NULL, interrupt_later, S) == 0);
+    CHECK(flb_resume(S, thread, NULL, 0, 0, &results, &count) ==
+          FLB_ERROR_INTERRUPTED);
+    pthread_join(interrupter, NULL);
+    /* Nothing is left behind: the state runs at full length again. */
+    CHECK(eval(S, "local n = 0 for i = 1, 3000000 do n = n + 1 end return n")->i ==
+          3000000);
+    CHECK(eval(S, "local co = coroutine.wrap(function()\n"
+                  "  local n = 0 for i = 1, 100000 do n = n + 1 end return n end)\n"
+                  "return co()")->i == 100000);
+    flb_state_release(S);
+  }
+#endif
+}
+
+/* Many states with limits share one watcher. */
+static void test_time_limit_of_several_states(void) {
+  flb_state *states[4];
+  const char *code = "while true do end";
+  int i;
+  for (i = 0; i < 4; i++) {
+    states[i] = open(FLB_LIBS_SAFE, 0);
+    flb_set_time_limit(states[i], 5000 * (4 - i));
+  }
+  for (i = 0; i < 4; i++) {
+    CHECK(flb_run(states[i], code, strlen(code), NULL, NULL, NULL) ==
+          FLB_ERROR_INTERRUPTED);
+    CHECK(message_contains(states[i], "timed out"));
+  }
+  flb_state_release(states[1]);
+  CHECK(flb_run(states[3], code, strlen(code), NULL, NULL, NULL) ==
+        FLB_ERROR_INTERRUPTED);
+  /* A limit taken away is gone, one set again counts. */
+  flb_set_time_limit(states[0], 0);
+  CHECK(eval(states[0], "local n = 0 for i = 1, 3000000 do n = n + 1 end return n")->i ==
+        3000000);
+  flb_set_time_limit(states[0], 5000);
+  CHECK(flb_run(states[0], code, strlen(code), NULL, NULL, NULL) ==
+        FLB_ERROR_INTERRUPTED);
+  /* With a polling hook as well. */
+  OK(flb_set_interrupt_interval(states[2], 1000));
+  CHECK(flb_run(states[2], code, strlen(code), NULL, NULL, NULL) ==
+        FLB_ERROR_INTERRUPTED);
+  CHECK(message_contains(states[2], "timed out"));
+  flb_state_release(states[0]);
+  flb_state_release(states[2]);
+  flb_state_release(states[3]);
 }
 
 static void test_interrupt(void) {
@@ -1074,6 +1334,7 @@ int main(void) {
   test_errors(S);
   test_host_functions(S);
   test_by_value(S);
+  test_numbers(S);
   test_host_objects(S);
   test_chunks(S);
   test_coroutines(S);
@@ -1083,6 +1344,9 @@ int main(void) {
   test_sandbox();
   test_memory_limit();
   test_interrupt();
+  test_time_limit();
+  test_time_limit_of_several_states();
+  test_interrupt_from_another_thread();
   test_lifecycle();
   printf("flb tests passed on %s (%d checks)\n", flb_lua_release(), checks);
   return 0;

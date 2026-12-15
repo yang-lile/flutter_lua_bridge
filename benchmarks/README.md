@@ -10,7 +10,7 @@ FLUTTER_CMD="fvm flutter" ./tool/benchmark.sh --update   # replace the baseline
 
 | File | What it measures |
 | --- | --- |
-| `benchmark/core_benchmark.dart` | `flutter_lua_bridge`: starting a runtime, a call in each direction, copying tables and strings across, waiting for a `Future`, and a `LuaWorker` |
+| `benchmark/core_benchmark.dart` | `flutter_lua_bridge`: starting a runtime, a loop with and without a time limit, a call in each direction, copying tables, arrays of numbers and strings across, waiting for a `Future`, and a `LuaWorker` |
 | `benchmark/ui_benchmark.dart` | `flutter_lua_bridge_ui`: one interaction in a list of 50, 200 and 1000 items, split into the Lua part, the call and the frame |
 
 Each number is the smallest of many runs, in microseconds: the smallest run

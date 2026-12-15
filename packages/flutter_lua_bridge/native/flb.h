@@ -46,7 +46,7 @@
 extern "C" {
 #endif
 
-#define FLB_ABI_VERSION 2
+#define FLB_ABI_VERSION 3
 
 typedef struct flb_state flb_state;
 
@@ -81,7 +81,10 @@ enum {
   FLB_THREAD = 8,
   FLB_LIGHTUSERDATA = 9,
   /* A table passed by value instead of by reference; see flb_copy. */
-  FLB_TABLE_VALUE = 10
+  FLB_TABLE_VALUE = 10,
+  /* An array of numbers passed as one block; see flb_numbers. */
+  FLB_NUMBERS = 11,
+  FLB_INTEGERS = 12
 };
 
 /*
@@ -100,6 +103,8 @@ enum {
  *   FLB_LIGHTUSERDATA   i (the pointer value)
  *   FLB_TABLE_VALUE     items, length (number of key/value pairs; items holds
  *                        key0, value0, key1, value1, ...)
+ *   FLB_NUMBERS         bytes (an array of double), length (its elements)
+ *   FLB_INTEGERS        bytes (an array of int64_t), length (its elements)
  *
  * When the host passes a value in, string bytes are copied and references are
  * borrowed (the host keeps ownership). When the host receives a value,
@@ -109,6 +114,12 @@ enum {
  * Lua table from it (nested up to 64 levels). The host receives
  * FLB_TABLE_VALUE only from flb_copy and in the arguments of a host function
  * created with FLB_FUNCTION_BY_VALUE.
+ *
+ * Every function that takes values also accepts FLB_NUMBERS and FLB_INTEGERS
+ * and builds a new Lua table with the elements at 1..length, as floats or as
+ * integers. It is what a FLB_TABLE_VALUE of the same numbers builds, without
+ * a flb_value per element and without the limit of 100000 values. The host
+ * receives them only from flb_numbers.
  */
 typedef struct flb_value {
   int32_t type;
@@ -225,12 +236,40 @@ FLB_API int32_t flb_gc(flb_state *state, int32_t what);
  * code cannot catch the interruption: a call whose Lua code caught it and
  * returned fails as well. It is cleared when the outermost call starts and
  * when it returns to the host, so an interruption while no Lua code runs has
- * no effect. Interruption is checked every
- * `flb_set_interrupt_interval` VM instructions (default 1000, 0 disables).
+ * no effect.
+ *
+ * On POSIX systems an interruption is delivered on demand: nothing checks
+ * for it while Lua code runs, which a hook would slow down. `flb_interrupt`
+ * sends the signal FLB_INTERRUPT_SIGNAL (SIGURG unless the library is built
+ * with another) to the thread that runs the Lua code, whose handler installs
+ * the hook that stops it, and passes the signal on to a handler that was
+ * there before. Elsewhere, and where the handler cannot be installed, a hook
+ * checks every 1000 VM instructions.
+ *
+ * `flb_set_interrupt_interval` makes the hook of the current Lua thread, and
+ * of the coroutines created from then on, check every `instructions` VM
+ * instructions as well. 0, the default where interruptions are delivered on
+ * demand, removes it: where they are not, nothing can then interrupt.
  */
 FLB_API void flb_interrupt(flb_state *state);
 FLB_API int32_t flb_set_interrupt_interval(flb_state *state,
                                              int32_t instructions);
+
+/*
+ * The longest that one outermost call may run, in microseconds of wall
+ * clock time; 0, the default, for no limit. A call that runs longer fails
+ * with FLB_ERROR_INTERRUPTED and the message "timed out", exactly as if
+ * `flb_interrupt` had been called at that moment. The clock starts when the
+ * host enters Lua (each `flb_resume` of a coroutine is a call of its own) and
+ * includes the time spent in host functions. Where interruptions are
+ * delivered on demand, one thread of the process watches the deadlines of
+ * all states and sleeps while no limited call runs; elsewhere the hook reads
+ * the clock, and setting a limit turns it on. A host or C library function
+ * that is running is not stopped until it returns. Set from
+ * a host function, the limit also applies to the running call, from now.
+ */
+FLB_API int64_t flb_time_limit(const flb_state *state);
+FLB_API void flb_set_time_limit(flb_state *state, int64_t microseconds);
 
 /* ---- References -------------------------------------------------------- */
 
@@ -355,6 +394,15 @@ FLB_API int32_t flb_pairs(flb_state *state, flb_ref table,
 /* The sequence part: values at 1..#table (raw), in order. */
 FLB_API int32_t flb_sequence(flb_state *state, flb_ref table,
                                const flb_value **out, size_t *count);
+/*
+ * The sequence part as one block of numbers: `out` receives one value of
+ * `type`, FLB_NUMBERS (every element as a double) or FLB_INTEGERS (every
+ * element as an int64_t). Read with raw access. Fails with
+ * FLB_ERROR_ARGUMENT when an element is not a number or, for FLB_INTEGERS,
+ * has no exact integer value; a string is never converted.
+ */
+FLB_API int32_t flb_numbers(flb_state *state, flb_ref table, int32_t type,
+                              const flb_value **out);
 /*
  * Incremental traversal for large tables. Pass a nil key to start. `out`
  * receives two values (next key, value); `has_next` is 0 at the end.

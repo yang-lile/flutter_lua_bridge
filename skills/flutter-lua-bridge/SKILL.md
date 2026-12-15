@@ -311,7 +311,10 @@ For untyped use: `lua.eval('return 1 + 1')`, `lua.run(source)`,
 `lua['name'] = value`, `lua.function((args) => ...)`, `LuaTable.toDart()`.
 Values are `null`, `bool`, `int`, `double`, `String` or handles
 (`LuaTable`, `LuaFunction`, ...); a Dart `Uint8List` becomes a Lua string and
-Dart `Map`/`List` are copied into tables. Prefer the generated APIs for
+Dart `Map`/`List` are copied into tables. For a long array of numbers pass a
+`Float64List` / `Int64List` (Lua receives a plain table) and read one back
+with `LuaTable.toFloat64List()` / `toInt64List()`: one block, about ten
+times faster than value by value. Prefer the generated APIs for
 anything with a stable shape.
 
 `LuaWorker` is not a second engine: it is an isolate that owns one
@@ -340,7 +343,10 @@ Lua is run with `luaFunction.callAsync(args)` (`lua.load(code).callAsync()`
 for a chunk). Lua cannot wait inside a coroutine it created or inside a
 `table.sort` / `string.gsub` callback ("where Lua cannot wait"): call the
 async function outside. `lua.interrupt()` and `lua.close()` fail the calls
-that wait. In a `LuaView`, event handlers are Lua coroutines: reach
+that wait. `LuaRuntime.create(timeLimit: ...)` (or `lua.timeLimit`) bounds
+how long one call into Lua may run on the calling isolate: a longer one
+fails with `LuaStatus.interrupted`, "timed out after ..."; set it for Lua
+the app was not tested with. In a `LuaView`, event handlers are Lua coroutines: reach
 asynchronous Dart through the library's `functions` (`ui.invoke`), not a
 core `lua.function` that returns a `Future`.
 

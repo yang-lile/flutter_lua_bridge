@@ -2,6 +2,15 @@
  * flb implementation. This is the only file that knows which Lua release it
  * is compiled against; see flb.h for the interface and its rules.
  */
+#if defined(__linux__) && !defined(_XOPEN_SOURCE)
+/* clock_gettime, pthread_kill and SA_ONSTACK under -std=c99. */
+#define _XOPEN_SOURCE 700
+#endif
+
+/* This file ends with the coroutine library of the Lua release, which is
+ * library code: the headers must give it what they give lcorolib.c. */
+#define LUA_LIB
+
 #include "flb.h"
 
 #include <limits.h>
@@ -37,10 +46,58 @@ static void lock(void) { pthread_mutex_lock(&flb_lock); }
 static void unlock(void) { pthread_mutex_unlock(&flb_lock); }
 #endif
 
+/* ---- Monotonic clock ----------------------------------------------------- */
+#if defined(_WIN32)
+static int64_t now_us(void) {
+  LARGE_INTEGER frequency, counter;
+  QueryPerformanceFrequency(&frequency);
+  QueryPerformanceCounter(&counter);
+  return (int64_t)(counter.QuadPart / frequency.QuadPart) * 1000000 +
+         (int64_t)(counter.QuadPart % frequency.QuadPart) * 1000000 /
+             frequency.QuadPart;
+}
+#else
+#include <time.h>
+static int64_t now_us(void) {
+  struct timespec t;
+  clock_gettime(CLOCK_MONOTONIC, &t);
+  return (int64_t)t.tv_sec * 1000000 + t.tv_nsec / 1000;
+}
+#endif
+
+/* ---- Interruption on demand ----------------------------------------------
+ * A count hook makes the Lua VM slow even when it never fires, so where the
+ * platform allows it no hook is installed until an interruption arrives: the
+ * thread that runs the Lua code then gets a signal, and its handler installs
+ * the hook there, which is how lua_sethook may be called asynchronously.
+ * Elsewhere the hook stays installed and polls.
+ */
+#if defined(_WIN32)
+#define FLB_ON_DEMAND 0
+#define FLB_ATOMIC64
+#define aload(p) (*(p))
+#define astore(p, v) (*(p) = (v))
+#else
+#define FLB_ON_DEMAND 1
+#include <errno.h>
+#include <sched.h>
+#include <signal.h>
+#if !defined(FLB_INTERRUPT_SIGNAL)
+/* Ignored by default and all but unused, which is why other runtimes took it
+ * for the same purpose. */
+#define FLB_INTERRUPT_SIGNAL SIGURG
+#endif
+/* A 64-bit value read in the signal handler must be lock-free, which on
+ * 32-bit x86 takes more than the alignment the ABI gives it. */
+#define FLB_ATOMIC64 __attribute__((aligned(8)))
+#define aload(p) __atomic_load_n((p), __ATOMIC_SEQ_CST)
+#define astore(p, v) __atomic_store_n((p), (v), __ATOMIC_SEQ_CST)
+#endif
+
 /* ---- Data ---------------------------------------------------------------- */
 
 #define FLB_MAX_DEPTH 190 /* below Lua's own limit on nested C calls */
-#define FLB_DEFAULT_INTERVAL 1000
+#define FLB_POLL_INTERVAL 1000 /* VM instructions between checks of a polling hook */
 #define FLB_COPY_DEPTH 64     /* nesting of tables passed by value */
 #define FLB_COPY_NODES 100000 /* values in one by-value copy */
 
@@ -88,7 +145,25 @@ struct flb_state {
   size_t used;
   size_t limit;
   volatile int interrupted;
-  int interval; /* VM instructions between interruption checks */
+  int interval; /* VM instructions between checks of the hook; 0: no polling */
+  int64_t time_limit; /* microseconds per outermost call, 0 for no limit */
+  FLB_ATOMIC64 volatile int64_t deadline; /* now_us() at which the outermost call times out, or 0 */
+  volatile int timed_out;    /* the interruption was raised by the deadline */
+  int closing;               /* lua_close is running the finalizers */
+  lua_State *main_thread;    /* L, kept until lua_close returns */
+  /* The coroutines being resumed, innermost first. With the main thread they
+   * are all the Lua threads that can be executing code. */
+  struct running *volatile running;
+#if FLB_ON_DEMAND
+  volatile int in_call;  /* the owner thread is inside Lua code or a host function */
+  volatile int kicking;  /* threads about to signal the owner */
+  pthread_t owner;       /* valid while in_call */
+  int unblocked;         /* `owner` was made to accept the signal */
+  flb_state *volatile outer; /* the state whose host function entered this one */
+  int watched;           /* on the list of the deadline watcher; guarded */
+  int64_t kicked;        /* the deadline the watcher last acted on */
+  flb_state *watch_next;
+#endif
   int host_gone; /* host callbacks must no longer be invoked */
   int references; /* owner + tokens; guarded by the lock */
   int *pending;   /* references released from other threads; guarded */
@@ -158,6 +233,269 @@ static flb_state *state_of(lua_State *L) {
   return *(flb_state **)lua_getextraspace(L);
 }
 
+/* ---- Interruption --------------------------------------------------------- */
+
+typedef struct running {
+  lua_State *volatile L;
+  struct running *volatile outer;
+} running;
+
+static void interrupt_hook(lua_State *L, lua_Debug *ar);
+LUAMOD_API int flb_luaopen_coroutine(lua_State *L);
+
+/*
+ * Installs the hook on every thread that can be executing, if the state is
+ * interrupted or past its deadline. Runs on the thread that owns the call,
+ * possibly inside the signal handler: it only reads what that thread writes
+ * in one store, and calls nothing but clock_gettime and lua_sethook.
+ */
+static void arm(flb_state *S) {
+  running *r;
+  int64_t deadline = aload(&S->deadline);
+  if (deadline && !aload(&S->interrupted) && now_us() >= deadline) {
+    S->timed_out = 1;
+    astore(&S->interrupted, 1);
+  }
+  if (!aload(&S->interrupted) || !S->main_thread) return;
+  lua_sethook(S->main_thread, interrupt_hook, LUA_MASKCOUNT, 1);
+  for (r = S->running; r; r = r->outer) {
+    lua_sethook(r->L, interrupt_hook, LUA_MASKCOUNT, 1);
+  }
+}
+
+/* Around every resume of a coroutine, so that `arm` finds it. */
+static void track(flb_state *S, running *r, lua_State *L) {
+  r->L = L;
+  r->outer = S->running;
+  S->running = r;
+  /* A coroutine resumed after the interruption arrived was not armed. */
+  if (aload(&S->interrupted)) lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, 1);
+}
+
+static void untrack(flb_state *S, running *r) { S->running = r->outer; }
+
+#if FLB_ON_DEMAND
+static pthread_once_t demand_once = PTHREAD_ONCE_INIT;
+static pthread_key_t current_key; /* the innermost state this thread is in */
+static int demand_ready;
+static struct sigaction previous_action;
+
+static void on_signal(int sig, siginfo_t *info, void *context) {
+  int saved = errno;
+  flb_state *S;
+  for (S = pthread_getspecific(current_key); S; S = S->outer) arm(S);
+  if (previous_action.sa_flags & SA_SIGINFO) {
+    if (previous_action.sa_sigaction) previous_action.sa_sigaction(sig, info, context);
+  } else if (previous_action.sa_handler != SIG_DFL &&
+             previous_action.sa_handler != SIG_IGN) {
+    previous_action.sa_handler(sig);
+  }
+  errno = saved;
+}
+
+/* Installs the handler in front of the one that is there; 0 on failure. */
+static int install_handler(void) {
+  struct sigaction action, old;
+  if (sigaction(FLB_INTERRUPT_SIGNAL, NULL, &old) != 0) return 0;
+  if ((old.sa_flags & SA_SIGINFO) && old.sa_sigaction == on_signal) return 1;
+  previous_action = old;
+  memset(&action, 0, sizeof(action));
+  action.sa_sigaction = on_signal;
+  sigemptyset(&action.sa_mask);
+  action.sa_flags = SA_SIGINFO | SA_RESTART | SA_ONSTACK;
+  return sigaction(FLB_INTERRUPT_SIGNAL, &action, NULL) == 0;
+}
+
+static void demand_init(void) {
+  if (pthread_key_create(&current_key, NULL) != 0) return;
+  demand_ready = install_handler();
+}
+
+static int on_demand(void) {
+  pthread_once(&demand_once, demand_init);
+  return demand_ready;
+}
+
+/* The owner thread is about to run Lua code at the outermost level. */
+static void begin_call(flb_state *S) {
+  pthread_t self;
+  if (!demand_ready) return;
+  self = pthread_self();
+  if (!S->unblocked || !pthread_equal(S->owner, self)) {
+    /* Once per thread, in practice: the signal must reach it. */
+    sigset_t set;
+    sigemptyset(&set);
+    sigaddset(&set, FLB_INTERRUPT_SIGNAL);
+    pthread_sigmask(SIG_UNBLOCK, &set, NULL);
+    S->unblocked = 1;
+  }
+  S->owner = self;
+  S->outer = pthread_getspecific(current_key);
+  pthread_setspecific(current_key, S);
+  astore(&S->in_call, 1);
+  /* An interruption that found in_call clear sent no signal. */
+  if (aload(&S->interrupted)) arm(S);
+}
+
+static void end_call(flb_state *S) {
+  if (!demand_ready) return;
+  astore(&S->in_call, 0);
+  /* A thread that saw in_call set signals this one: it must still exist. */
+  while (aload(&S->kicking)) sched_yield();
+  pthread_setspecific(current_key, S->outer);
+}
+
+/* Makes the owner thread run `arm`, if it is in a call. Any thread. */
+static void kick(flb_state *S) {
+  if (!demand_ready) return;
+  __atomic_add_fetch(&S->kicking, 1, __ATOMIC_SEQ_CST);
+  if (aload(&S->in_call)) {
+    /* Another library may have replaced the handler since. */
+    lock();
+    install_handler();
+    unlock();
+    pthread_kill(S->owner, FLB_INTERRUPT_SIGNAL);
+  }
+  __atomic_sub_fetch(&S->kicking, 1, __ATOMIC_SEQ_CST);
+}
+
+/* ---- Deadline watcher ------------------------------------------------------
+ * One thread for the process, started with the first time limit. It sleeps
+ * until the earliest deadline of the states that have a limit, and not at
+ * all while none of them is in a call.
+ */
+static pthread_mutex_t watch_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t watch_cond;
+static int watch_started;
+static flb_state *watch_list;
+static FLB_ATOMIC64 volatile int64_t watch_wake; /* when the watcher next looks */
+
+static void *watch_main(void *argument) {
+  (void)argument;
+  pthread_mutex_lock(&watch_lock);
+  for (;;) {
+    int64_t now = now_us(), next = INT64_MAX;
+    int again = 0;
+    flb_state *S;
+    for (S = watch_list; S; S = S->watch_next) {
+      int64_t deadline = aload(&S->deadline);
+      if (!deadline || deadline == S->kicked) continue;
+      if (deadline <= now) {
+        S->kicked = deadline;
+        kick(S);
+      } else if (deadline < next) {
+        next = deadline;
+      }
+    }
+    /* A call that starts from here on wakes the watcher if it ends sooner;
+     * one that started before is seen by looking once more. */
+    astore(&watch_wake, next);
+    for (S = watch_list; S; S = S->watch_next) {
+      int64_t deadline = aload(&S->deadline);
+      if (deadline && deadline != S->kicked && deadline < next) again = 1;
+    }
+    if (again) continue;
+    if (next == INT64_MAX) {
+      pthread_cond_wait(&watch_cond, &watch_lock);
+    } else {
+      int64_t wait = next - now_us();
+      struct timespec t;
+      if (wait <= 0) continue;
+#if defined(__APPLE__)
+      t.tv_sec = (time_t)(wait / 1000000);
+      t.tv_nsec = (long)(wait % 1000000) * 1000;
+      pthread_cond_timedwait_relative_np(&watch_cond, &watch_lock, &t);
+#else
+      clock_gettime(CLOCK_MONOTONIC, &t);
+      t.tv_sec += (time_t)(wait / 1000000);
+      t.tv_nsec += (long)(wait % 1000000) * 1000;
+      if (t.tv_nsec >= 1000000000) {
+        t.tv_sec++;
+        t.tv_nsec -= 1000000000;
+      }
+      pthread_cond_timedwait(&watch_cond, &watch_lock, &t);
+#endif
+    }
+  }
+  return NULL;
+}
+
+static int start_watcher(void) {
+  pthread_t thread;
+  pthread_attr_t attributes;
+  sigset_t all, old;
+  int created;
+#if defined(__APPLE__)
+  if (pthread_cond_init(&watch_cond, NULL) != 0) return 0;
+#else
+  pthread_condattr_t condition;
+  if (pthread_condattr_init(&condition) != 0) return 0;
+  pthread_condattr_setclock(&condition, CLOCK_MONOTONIC);
+  created = pthread_cond_init(&watch_cond, &condition);
+  pthread_condattr_destroy(&condition);
+  if (created != 0) return 0;
+#endif
+  watch_wake = INT64_MAX;
+  if (pthread_attr_init(&attributes) != 0) return 0;
+  pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+  /* The watcher handles no signal of the process. */
+  sigfillset(&all);
+  pthread_sigmask(SIG_BLOCK, &all, &old);
+  created = pthread_create(&thread, &attributes, watch_main, NULL);
+  pthread_sigmask(SIG_SETMASK, &old, NULL);
+  pthread_attr_destroy(&attributes);
+  return created == 0;
+}
+
+/* Puts the state under the watcher; 0 if there is none. */
+static int watch(flb_state *S) {
+  int ok;
+  if (!demand_ready) return 0;
+  pthread_mutex_lock(&watch_lock);
+  if (!watch_started) watch_started = start_watcher();
+  ok = watch_started;
+  if (ok && !S->watched) {
+    S->watched = 1;
+    S->watch_next = watch_list;
+    watch_list = S;
+  }
+  pthread_mutex_unlock(&watch_lock);
+  return ok;
+}
+
+static void unwatch(flb_state *S) {
+  flb_state **link;
+  pthread_mutex_lock(&watch_lock);
+  if (S->watched) {
+    for (link = &watch_list; *link; link = &(*link)->watch_next) {
+      if (*link == S) {
+        *link = S->watch_next;
+        break;
+      }
+    }
+    S->watched = 0;
+  }
+  pthread_mutex_unlock(&watch_lock);
+}
+
+static void set_deadline(flb_state *S, int64_t deadline) {
+  astore(&S->deadline, deadline);
+  if (deadline && S->watched && deadline < aload(&watch_wake)) {
+    pthread_mutex_lock(&watch_lock);
+    pthread_cond_signal(&watch_cond);
+    pthread_mutex_unlock(&watch_lock);
+  }
+}
+#else
+static int on_demand(void) { return 0; }
+static void begin_call(flb_state *S) { (void)S; }
+static void end_call(flb_state *S) { (void)S; }
+static void kick(flb_state *S) { (void)S; }
+static int watch(flb_state *S) { (void)S; return 0; }
+static void unwatch(flb_state *S) { (void)S; }
+static void set_deadline(flb_state *S, int64_t deadline) { S->deadline = deadline; }
+#endif
+
 /* ---- Library ------------------------------------------------------------- */
 
 int32_t flb_abi_version(void) { return FLB_ABI_VERSION; }
@@ -192,6 +530,9 @@ const char *flb_type_name(int32_t type) {
     case FLB_USERDATA: return "userdata";
     case FLB_THREAD: return "thread";
     case FLB_LIGHTUSERDATA: return "lightuserdata";
+    case FLB_TABLE_VALUE: return "table";
+    case FLB_NUMBERS: return "numbers";
+    case FLB_INTEGERS: return "integers";
     default: return "unknown";
   }
 }
@@ -236,11 +577,18 @@ static void check_interrupted(lua_State *L) {
 
 /* Applies interruption, which only ever replaces a failure at the top level. */
 static int finish(flb_state *S, int status) {
+  /* No deadline is left behind for code that runs outside a call, such as
+   * finalizers while the state closes. */
+  if (S->depth == 0 && S->deadline) astore(&S->deadline, 0);
   if (S->depth == 0 && S->interrupted) {
-    S->interrupted = 0;
+    astore(&S->interrupted, 0);
     if (status >= FLB_ERROR_RUNTIME && status < FLB_ERROR_ARGUMENT) {
       status = FLB_ERROR_INTERRUPTED;
-      set_message(S, "interrupted", 11);
+      if (S->timed_out) {
+        set_message(S, "timed out", 9);
+      } else {
+        set_message(S, "interrupted", 11);
+      }
     }
   }
   S->status = status;
@@ -339,6 +687,29 @@ static void push_value_at(lua_State *L, const flb_value *value, int depth) {
         if (lua_isnil(L, -1)) argument_error(L, "table key is nil");
         push_value_at(L, &value->items[2 * i + 1], depth + 1);
         lua_rawset(L, -3);
+      }
+      break;
+    }
+    case FLB_NUMBERS:
+    case FLB_INTEGERS: {
+      /* One table with the elements in its array part. The block is read
+       * with memcpy: the host need not align it. */
+      size_t i;
+      if (value->length > (size_t)INT_MAX) argument_error(L, "too many numbers");
+      if (value->length && !value->bytes) argument_error(L, "numbers without bytes");
+      luaL_checkstack(L, 2, "value is nested too deeply");
+      lua_createtable(L, (int)value->length, 0);
+      for (i = 0; i < value->length; i++) {
+        if (value->type == FLB_NUMBERS) {
+          double n;
+          memcpy(&n, value->bytes + i * sizeof(n), sizeof(n));
+          lua_pushnumber(L, (lua_Number)n);
+        } else {
+          int64_t n;
+          memcpy(&n, value->bytes + i * sizeof(n), sizeof(n));
+          lua_pushinteger(L, (lua_Integer)n);
+        }
+        lua_rawseti(L, -2, (lua_Integer)i + 1);
       }
       break;
     }
@@ -697,7 +1068,7 @@ static int capture(flb_state *S, frame *f, int code, values *partial) {
 static int run_with(op *o, lua_CFunction body, lua_State *from, int moved) {
   flb_state *S = o->S;
   lua_State *L = o->f->L;
-  int handler, code;
+  int handler, code, outermost;
   if (!lua_checkstack(L, moved + 8)) {
     if (from) lua_pop(from, moved);
     return fail(S, FLB_ERROR_MEMORY, "stack overflow");
@@ -707,7 +1078,10 @@ static int run_with(op *o, lua_CFunction body, lua_State *from, int moved) {
   lua_pushcfunction(L, body);
   lua_pushlightuserdata(L, o);
   if (from && moved) lua_xmove(from, L, moved);
+  outermost = S->depth == 0;
+  if (outermost) begin_call(S);
   code = lua_pcall(L, moved + 1, LUA_MULTRET, handler);
+  if (outermost) end_call(S);
   if (code != LUA_OK) return capture(S, o->f, code, o->target);
   lua_remove(L, handler);
   return o->intermediate ? FLB_OK : finish(S, FLB_OK);
@@ -749,6 +1123,12 @@ static frame *enter(flb_state *S) {
   if (S->depth == 0) {
     /* An interruption only stops code that is running when it arrives. */
     S->interrupted = 0;
+    S->timed_out = 0;
+    if (S->time_limit > 0) {
+      set_deadline(S, now_us() + S->time_limit);
+    } else if (S->deadline) {
+      astore(&S->deadline, 0);
+    }
     drain_pending(S);
     free(S->host_failure);
     S->host_failure = NULL;
@@ -804,18 +1184,42 @@ static int panic(lua_State *L) {
 /*
  * Once interrupted, the hook fires on every instruction of this thread, so a
  * `pcall` that catches the error is interrupted again on its next step and
- * the error keeps unwinding until it reaches the host.
+ * the error keeps unwinding until it reaches the host. A hook that finds
+ * nothing to do goes back to polling, or goes away where no polling is
+ * asked for: it was installed for an interruption that is over.
  */
 static void interrupt_hook(lua_State *L, lua_Debug *ar) {
   flb_state *S = state_of(L);
   (void)ar;
+  /* The deadline interrupts through the same flag, so that everything said
+   * about an interruption holds for a time-out as well. */
+  if (S->deadline && !S->interrupted && now_us() >= S->deadline) {
+    S->timed_out = 1;
+    S->interrupted = 1;
+  }
   if (S->interrupted) {
     if (lua_gethookcount(L) != 1) lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, 1);
     luaL_error(L, "interrupted");
   }
-  if (S->interval > 0 && lua_gethookcount(L) != S->interval) {
-    lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, S->interval);
+  if (S->interval > 0 || S->closing) {
+    int interval = S->interval > 0 ? S->interval : FLB_POLL_INTERVAL;
+    if (lua_gethookcount(L) != interval) {
+      lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, interval);
+    }
+  } else {
+    lua_sethook(L, NULL, 0, 0);
   }
+}
+
+/* Finalizers run by lua_close are outside any call: they are polled. */
+static void close_lua(flb_state *S, lua_State *L) {
+  S->limit = 0;
+  astore(&S->deadline, 0);
+  S->closing = 1;
+  lua_sethook(L, interrupt_hook, LUA_MASKCOUNT,
+              S->interval > 0 ? S->interval : FLB_POLL_INTERVAL);
+  lua_close(L);
+  S->main_thread = NULL;
 }
 
 static int function_holder_gc(lua_State *L) {
@@ -885,7 +1289,7 @@ static int initialize(lua_State *L) {
     }
     lua_pop(L, 1);
   }
-  if (libraries & FLB_LIB_COROUTINE) open_library(L, LUA_COLIBNAME, luaopen_coroutine);
+  if (libraries & FLB_LIB_COROUTINE) open_library(L, LUA_COLIBNAME, flb_luaopen_coroutine);
   if (libraries & FLB_LIB_TABLE) open_library(L, LUA_TABLIBNAME, luaopen_table);
   if (libraries & FLB_LIB_STRING) open_library(L, LUA_STRLIBNAME, luaopen_string);
   if (libraries & FLB_LIB_MATH) open_library(L, LUA_MATHLIBNAME, luaopen_math);
@@ -918,6 +1322,7 @@ static void free_frame(frame *f) {
 
 static void free_state(flb_state *S) {
   int i;
+  unwatch(S);
   for (i = 0; i < FLB_MAX_DEPTH; i++) free_frame(S->frames[i]);
   free(S->pending);
   free(S->message);
@@ -930,6 +1335,8 @@ flb_state *flb_open(const flb_options *options) {
   flb_state *S = calloc(1, sizeof(flb_state));
   lua_State *L;
   op o;
+  /* Decided before any call starts, so that it never changes during one. */
+  int demand = on_demand();
   if (!S) return NULL;
   S->frames[0] = calloc(1, sizeof(frame));
   if (!S->frames[0]) {
@@ -954,6 +1361,7 @@ flb_state *flb_open(const flb_options *options) {
   *(flb_state **)lua_getextraspace(L) = S;
   lua_atpanic(L, panic);
   S->L = L;
+  S->main_thread = L;
   S->frames[0]->L = L;
 
   memset(&o, 0, sizeof(o));
@@ -967,8 +1375,8 @@ flb_state *flb_open(const flb_options *options) {
   }
   lua_settop(L, 0);
   S->limit = S->options.memory_limit;
-  S->interval = FLB_DEFAULT_INTERVAL;
-  lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, S->interval);
+  S->interval = demand ? 0 : FLB_POLL_INTERVAL;
+  if (S->interval) lua_sethook(L, interrupt_hook, LUA_MASKCOUNT, S->interval);
   return S;
 }
 
@@ -980,8 +1388,7 @@ void flb_close(flb_state *state) {
   state->L = NULL;
   unlock();
   if (!L) return;
-  state->limit = 0;
-  lua_close(L);
+  close_lua(state, L);
   state->frames[0]->L = NULL;
 }
 
@@ -1009,8 +1416,7 @@ void flb_state_release(void *pointer) {
   if (L) {
     /* Possibly a finalizer thread: the host can no longer be called. */
     S->host_gone = 1;
-    S->limit = 0;
-    lua_close(L);
+    close_lua(S, L);
   }
   drop_reference(S);
 }
@@ -1021,6 +1427,27 @@ size_t flb_memory_used(const flb_state *state) { return state ? state->used : 0;
 size_t flb_memory_limit(const flb_state *state) { return state ? state->limit : 0; }
 void flb_set_memory_limit(flb_state *state, size_t bytes) {
   if (state) state->limit = bytes;
+}
+
+int64_t flb_time_limit(const flb_state *state) {
+  return state ? state->time_limit : 0;
+}
+
+void flb_set_time_limit(flb_state *state, int64_t microseconds) {
+  if (!state) return;
+  state->time_limit = microseconds > 0 ? microseconds : 0;
+  if (!state->time_limit) {
+    unwatch(state);
+  } else if (!watch(state) && state->interval == 0 && state->L) {
+    /* Nothing watches the clock from outside: the hook has to. */
+    state->interval = FLB_POLL_INTERVAL;
+    lua_sethook(state->frames[state->depth]->L, interrupt_hook, LUA_MASKCOUNT,
+                state->interval);
+  }
+  /* Set from a host function, it also bounds the call that is running. */
+  if (state->depth > 0) {
+    set_deadline(state, state->time_limit ? now_us() + state->time_limit : 0);
+  }
 }
 
 static int body_gc(lua_State *L) {
@@ -1049,7 +1476,9 @@ int32_t flb_gc(flb_state *state, int32_t what) {
 }
 
 void flb_interrupt(flb_state *state) {
-  if (state) state->interrupted = 1;
+  if (!state) return;
+  astore(&state->interrupted, 1);
+  kick(state);
 }
 
 int32_t flb_set_interrupt_interval(flb_state *state, int32_t instructions) {
@@ -1630,6 +2059,57 @@ int32_t flb_sequence(flb_state *state, flb_ref table, const flb_value **out,
   return status;
 }
 
+static int body_numbers(lua_State *L) {
+  op *o = begin(L);
+  lua_Unsigned length, i;
+  flb_value *out;
+  char *block;
+  push_ref_of_type(L, o->ref, LUA_TTABLE, "not a table");
+  if (o->flag != FLB_NUMBERS && o->flag != FLB_INTEGERS) {
+    argument_error(L, "the type must be FLB_NUMBERS or FLB_INTEGERS");
+  }
+  length = lua_rawlen(L, 1);
+  if (length > (lua_Unsigned)INT_MAX) argument_error(L, "sequence is too long");
+  reserve(L, o->target, 1);
+  block = pool_take(L, &o->f->result_pool, (size_t)length * 8 + 8);
+  o->S->override_status = FLB_ERROR_ARGUMENT;
+  for (i = 1; i <= length; i++) {
+    int isnum = 0;
+    lua_rawgeti(L, 1, (lua_Integer)i);
+    if (lua_type(L, -1) != LUA_TNUMBER) {
+      return luaL_error(L, "element %d is a %s, not a number", (int)i,
+                        luaL_typename(L, -1));
+    }
+    if (o->flag == FLB_NUMBERS) {
+      double n = (double)lua_tonumber(L, -1);
+      memcpy(block + (i - 1) * sizeof(n), &n, sizeof(n));
+    } else {
+      int64_t n = (int64_t)lua_tointegerx(L, -1, &isnum);
+      if (!isnum) return luaL_error(L, "element %d is not an integer", (int)i);
+      memcpy(block + (i - 1) * sizeof(n), &n, sizeof(n));
+    }
+    lua_pop(L, 1);
+  }
+  o->S->override_status = 0;
+  out = &o->target->items[o->target->count++];
+  memset(out, 0, sizeof(*out));
+  out->type = o->flag;
+  out->bytes = block;
+  out->length = (size_t)length;
+  return 0;
+}
+
+int32_t flb_numbers(flb_state *state, flb_ref table, int32_t type,
+                    const flb_value **out) {
+  int status;
+  ENTER(state);
+  o.ref = table;
+  o.flag = type;
+  status = run(&o, body_numbers);
+  give(f, status, out, NULL);
+  return status;
+}
+
 static int body_next(lua_State *L) {
   op *o = begin(L);
   push_ref_of_type(L, o->ref, LUA_TTABLE, "not a table");
@@ -2107,7 +2587,8 @@ static int32_t resume(flb_state *state, flb_ref thread_ref,
                       size_t length, int32_t flags, const flb_value **results,
                       size_t *count) {
   lua_State *thread, *outer_yield_thread;
-  int status, code, produced, pushed;
+  int status, code, produced, pushed, outermost;
+  running r;
   ENTER(state);
   o.flag = flags;
   give(f, FLB_ERROR_ARGUMENT, results, count);
@@ -2147,12 +2628,17 @@ static int32_t resume(flb_state *state, flb_ref thread_ref,
    * a nested resume decides for itself and restores this one afterwards. */
   outer_yield_thread = state->host_yield_thread;
   state->host_yield_thread = (flags & FLB_RESUME_HOST_YIELD) ? thread : NULL;
+  outermost = state->depth == 0;
+  if (outermost) begin_call(state);
+  track(state, &r, thread);
 #if LUA_VERSION_NUM >= 504
   code = lua_resume(thread, f->L, pushed, &produced);
 #else
   code = lua_resume(thread, f->L, pushed);
   produced = lua_gettop(thread);
 #endif
+  untrack(state, &r);
+  if (outermost) end_call(state);
   state->host_yield_thread = outer_yield_thread;
   if (code != LUA_OK && code != LUA_YIELD) return capture_thread_error(&o, thread, code);
   if (state->interrupted) {
@@ -2196,7 +2682,8 @@ int32_t flb_thread_status(flb_state *state, flb_ref thread_ref,
 int32_t flb_thread_close(flb_state *state, flb_ref thread_ref) {
   lua_State *thread;
   int code = LUA_OK;
-  int current;
+  int current, outermost;
+  running r;
   ENTER(state);
   thread = thread_of(f, thread_ref);
   if (!thread) return fail(state, FLB_ERROR_ARGUMENT, "not a thread");
@@ -2204,6 +2691,10 @@ int32_t flb_thread_close(flb_state *state, flb_ref thread_ref) {
   if (current == FLB_THREAD_RUNNING || current == FLB_THREAD_NORMAL) {
     return fail(state, FLB_ERROR_ARGUMENT, "cannot close a running coroutine");
   }
+  /* Closing runs the pending `__close` handlers on the coroutine. */
+  outermost = state->depth == 0;
+  if (outermost) begin_call(state);
+  track(state, &r, thread);
 #if LUA_VERSION_NUM >= 505 || \
     (LUA_VERSION_NUM == 504 && defined(LUA_VERSION_RELEASE_NUM) && LUA_VERSION_RELEASE_NUM >= 50406)
   code = lua_closethread(thread, f->L);
@@ -2213,6 +2704,67 @@ int32_t flb_thread_close(flb_state *state, flb_ref thread_ref) {
   /* Lua 5.3 has no to-be-closed variables and cannot reset a coroutine: it
    * is simply collected once the host releases its reference. */
 #endif
+  untrack(state, &r);
+  if (outermost) end_call(state);
   if (code != LUA_OK) return capture_thread_error(&o, thread, code);
   return finish(state, FLB_OK);
 }
+
+/* ---- Coroutine library ----------------------------------------------------
+ * The library of the Lua release itself, compiled once more with its resumes
+ * routed through `track`: the only way to know, when an interruption arrives,
+ * which coroutine is executing.
+ */
+#if LUA_VERSION_NUM >= 504
+static int tracked_resume(lua_State *L, lua_State *from, int arguments, int *results) {
+  flb_state *S = state_of(L);
+  running r;
+  int code;
+  track(S, &r, L);
+  code = lua_resume(L, from, arguments, results);
+  untrack(S, &r);
+  return code;
+}
+#else
+static int tracked_resume(lua_State *L, lua_State *from, int arguments) {
+  flb_state *S = state_of(L);
+  running r;
+  int code;
+  track(S, &r, L);
+  code = lua_resume(L, from, arguments);
+  untrack(S, &r);
+  return code;
+}
+#endif
+
+#if LUA_VERSION_NUM >= 505 || \
+    (LUA_VERSION_NUM == 504 && defined(LUA_VERSION_RELEASE_NUM) && LUA_VERSION_RELEASE_NUM >= 50406)
+static int tracked_closethread(lua_State *L, lua_State *from) {
+  flb_state *S = state_of(L);
+  running r;
+  int code;
+  /* A coroutine that closes itself is running already, and the call does
+   * not return. */
+  if (L == from) return lua_closethread(L, from);
+  track(S, &r, L);
+  code = lua_closethread(L, from);
+  untrack(S, &r);
+  return code;
+}
+#define lua_closethread tracked_closethread
+#elif LUA_VERSION_NUM == 504
+static int tracked_resetthread(lua_State *L) {
+  flb_state *S = state_of(L);
+  running r;
+  int code;
+  track(S, &r, L);
+  code = lua_resetthread(L);
+  untrack(S, &r);
+  return code;
+}
+#define lua_resetthread tracked_resetthread
+#endif
+
+#define lua_resume tracked_resume
+#define luaopen_coroutine flb_luaopen_coroutine
+#include "lcorolib.c"

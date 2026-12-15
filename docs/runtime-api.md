@@ -54,6 +54,8 @@ try {
 - `toDart()` copies a table into plain `Map` and `List` values. It fails on
   tables that hold functions, userdata or cycles; read those through the
   handle instead.
+- `toFloat64List()` and `toInt64List()` copy the values at `1..#table` as
+  one block of numbers; see [Arrays of numbers](#arrays-of-numbers).
 - `lua.describe(value)` is Lua's `tostring(value)`.
 
 ## Dart functions for Lua
@@ -184,6 +186,7 @@ while (!thread.isDead) {
 final lua = LuaRuntime.create(
   libraries: LuaLibrary.safe | LuaLibrary.os, // add what the script needs
   memoryLimit: 16 << 20,                       // bytes; 0 means unlimited
+  timeLimit: const Duration(milliseconds: 100), // per call; null means unlimited
 );
 ```
 
@@ -195,10 +198,28 @@ final lua = LuaRuntime.create(
 - `memoryLimit` can also be set later; `memoryUsed` reports the current
   use. Going over it fails the call with `LuaStatus.memory`.
   `collectGarbage()` runs a full collection.
+- `timeLimit` is the longest that one call into Lua may run; it can also be
+  set later. A call that runs longer fails with `LuaStatus.interrupted` and
+  the message `timed out after ...`, which Lua cannot catch, and the runtime
+  stays usable. Lua blocks the isolate while it runs, so this is what turns
+  an endless loop on the UI isolate into an error instead of a frozen app.
+  - The clock starts each time Dart enters Lua and counts the Dart
+    functions Lua calls. The time a call waits for a `Future` is not
+    counted, and the clock starts again when the call continues.
+  - A limit costs a script nothing while it runs. On Android, iOS, macOS
+    and Linux nothing checks the clock inside the Lua VM: one thread of the
+    process watches the deadlines and, when one passes, sends the signal
+    `SIGURG` to the thread that runs the script, which stops it. On Windows
+    Lua itself checks every 1000 VM instructions, which makes scripts run at
+    about half the speed.
+  - A Dart function, or a function of the Lua standard library (a slow
+    `string.find` pattern), is not stopped until it returns.
+  - Choose the limit from what the app can afford: a few milliseconds for
+    code that runs every frame, more for a script that runs once.
 - `interrupt()` stops the running Lua code with `LuaStatus.interrupted`.
   Lua blocks the isolate while it runs, so it can only be called from a
-  Dart function that Lua calls. To stop a script from outside, run it in a
-  `LuaWorker` (next section).
+  Dart function that Lua calls. To stop a script from outside at any
+  moment, run it in a `LuaWorker` (next section).
 - `LuaRuntime.luaVersion` (`504`) and `LuaRuntime.luaRelease`
   (`Lua 5.4.9`) say which Lua the app was built with.
 
@@ -214,7 +235,7 @@ everything a runtime can do.
 | Lua runs on | the calling isolate (the UI isolate, usually) | a background isolate |
 | A call | synchronous, about a microsecond | a `Future`, one message each way |
 | While Lua runs | the caller waits: a slow script freezes the UI | the caller goes on |
-| A script that never returns | blocks the isolate for good | stopped by `timeout` or `interrupt()` |
+| A script that never returns | stopped by `timeLimit`; without one it blocks the isolate for good | stopped by `timeout` or `interrupt()` |
 | What crosses | values and handles (`LuaTable`, `LuaFunction`) | plain data only |
 | Generated clients | `BattleApiClient(runtime: lua)` | created inside `setup`; see below |
 
@@ -252,8 +273,8 @@ try {
 - `run` and `call` take and return plain data (`null`, `bool`,
   `int`, `double`, `String`, `Uint8List`, `List`, `Map`); a returned table
   arrives as a `List` or `Map`. Handles cannot leave the worker.
-- `timeout` and `interrupt()` stop the running call; Lua checks every 1000
-  VM instructions, so a Dart function Lua is calling finishes first.
+- `timeout` and `interrupt()` stop the running call at its next Lua
+  instruction, so a Dart function Lua is calling finishes first.
 - Lua can call the asynchronous Dart functions of the setup and waits for
   them; the next call starts when this one has ended. The time spent
   waiting counts for `timeout`, and a call that waits is stopped at once.
@@ -286,6 +307,37 @@ try {
 | table, function, coroutine, userdata | `LuaTable`, `LuaFunction`, `LuaThread`, `LuaUserdata` |
 
 A Dart `Map` or `List` passed to Lua is copied into a new table.
+
+### Arrays of numbers
+
+A long array of numbers (the points of a chart, the samples of a signal,
+the vertices a script draws each frame) crosses as one block instead of
+value by value:
+
+```dart
+// Dart to Lua: a typed list is an ordinary Lua table of numbers.
+final prices = Float64List.fromList([101.5, 102.0, 99.75]);
+final smooth = lua['smooth'] as LuaFunction; // function smooth(t) ... end
+final result = smooth.call([prices]).single as LuaTable;
+
+// Lua to Dart: the values at 1..#result in one block.
+final Float64List smoothed = result.toFloat64List();
+result.release();
+```
+
+- A `Float64List` or `Float32List` becomes a table of floats, and a typed
+  list of integers (`Int64List`, `Int32List`, `Uint16List`, ...) a table of
+  integers, wherever a value goes to Lua: an argument, a field, a result
+  of a Dart function. Lua code needs nothing special: it is a table.
+  A `Uint8List` stays a Lua string.
+- `toFloat64List()` converts integers; `toInt64List()` accepts a float
+  with an integer value (`2.0`). Both fail with `LuaStatus.argument` on any
+  other value, and never convert a string.
+- For 10000 numbers this takes about a twentieth of the time of `toDart()`
+  from Lua and a tenth of a `List<double>` to Lua, and it is not bound by
+  the 100000 values that one copy by value may hold.
+- It is a copy in both directions: neither side sees a later change of
+  the other.
 
 Every failure is a `LuaBridgeException`; nothing a script does crashes the
 process. Its `status` says who has to change something:

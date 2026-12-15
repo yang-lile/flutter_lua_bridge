@@ -1,3 +1,34 @@
+## Unreleased
+
+- `LuaRuntime.timeLimit`, also a parameter of `LuaRuntime.create`: the
+  longest that one call into Lua may run. A call that runs longer fails
+  with `LuaStatus.interrupted` and the message `timed out after ...`, and
+  the runtime stays usable. An endless loop on the UI isolate is now an
+  error instead of a frozen app, without moving the script to a
+  `LuaWorker`. The time a call waits for a `Future` is not counted.
+- Lua code runs about twice as fast on Android, iOS, macOS and Linux
+  (`fib(25)` in 2.7 ms instead of 6.9 ms on an Apple M-series CPU). The
+  hook that let `interrupt()` and a `LuaWorker` `timeout` stop a script was
+  installed all the time, which slows the Lua VM down on every
+  instruction. It is now installed when an interruption or a time limit
+  arrives: the thread that runs the script receives the signal `SIGURG`,
+  whose handler installs the hook and passes the signal on to a handler
+  that was there before. Interruptions behave as before, and take effect at
+  the next Lua instruction instead of within 1000. Windows keeps the hook
+  that is always installed. Build with `-DFLB_INTERRUPT_SIGNAL=<signal>` to
+  use another signal.
+- Arrays of numbers cross as one block. A `Float64List`, `Float32List` or
+  typed list of integers given to Lua becomes a table of floats or of
+  integers without a conversion per value, and
+  `LuaTable.toFloat64List()` / `toInt64List()` copy the values at
+  `1..#table` out the same way. For 10000 numbers that is about 20 times
+  faster from Lua and 10 times faster to Lua than `toDart()` and a
+  `List<double>`, and the length is not bound by the 100000 values of a
+  copy by value. Lua code is unchanged: it sees a table.
+- `coroutine.resume`, `coroutine.wrap` and `coroutine.close` are the
+  functions of the Lua release, compiled so that the bridge knows which
+  coroutine is running; their behavior is unchanged.
+
 ## 0.4.1
 
 - Documentation only; no change to the API or its behavior.

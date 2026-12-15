@@ -157,14 +157,16 @@ class _HostFunction {
 ///
 /// **Advanced**: [load] compiles a chunk with its own globals; [loadModule],
 /// [setModule], [module], [preload] and [addSearcher] decide what `require`
-/// finds; [createClass] and [wrap] hand Dart objects to Lua; [memoryLimit]
-/// and [interrupt] bound a script. The
+/// finds; [createClass] and [wrap] hand Dart objects to Lua; [memoryLimit],
+/// [timeLimit] and [interrupt] bound a script. The
 /// [Runtime API](https://yang-lile.github.io/flutter_lua_bridge/runtime-api.html) covers each with an example.
 ///
 /// Values cross as `null`, `bool`, `int`, `double` and `String`. Tables,
 /// functions, coroutines and userdata arrive as [LuaTable], [LuaFunction],
 /// [LuaThread] and [LuaUserdata] handles. A Dart `Map` or `List` passed to
-/// Lua becomes a new table.
+/// Lua becomes a new table. A long array of numbers crosses as one block:
+/// a `Float64List` or `Int64List` to Lua, [LuaTable.toFloat64List] and
+/// [LuaTable.toInt64List] from it.
 ///
 /// Calls are synchronous and confined to the creating isolate. Lua errors are
 /// thrown as [LuaBridgeException]. Close the runtime in a `finally` block.
@@ -172,10 +174,13 @@ final class LuaRuntime implements Finalizable {
   LuaRuntime._(this._state, this._scratch);
 
   /// Opens a state with the selected [libraries] (a [LuaLibrary] mask).
-  /// [memoryLimit] is in bytes; 0 means unlimited.
+  /// [memoryLimit] is in bytes; 0 means unlimited. [timeLimit] is the
+  /// longest that one call into Lua may run, see [LuaRuntime.timeLimit];
+  /// `null` means unlimited.
   static LuaRuntime create({
     int libraries = LuaLibrary.safe,
     int memoryLimit = 0,
+    Duration? timeLimit,
   }) {
     if (flb_abi_version() != FLB_ABI_VERSION) {
       throw LuaBridgeException('Incompatible flutter_lua_bridge native ABI');
@@ -198,6 +203,7 @@ final class LuaRuntime implements Finalizable {
     final scratch = calloc<Uint8>(64);
     final runtime = LuaRuntime._(state, scratch);
     _stateFinalizer.attach(runtime, state.cast(), detach: runtime);
+    if (timeLimit != null) runtime.timeLimit = timeLimit;
     _scratchFinalizer.attach(runtime, scratch.cast());
     _runtimes[state.address] = WeakReference(runtime);
     return runtime;
@@ -373,6 +379,38 @@ final class LuaRuntime implements Finalizable {
     flb_set_memory_limit(_state, bytes);
   }
 
+  /// The longest that one call into Lua may run before it fails with
+  /// [LuaStatus.interrupted] and the message `timed out after ...`; `null`,
+  /// the default, for no limit. Lua cannot catch the failure, and the
+  /// runtime stays usable.
+  ///
+  /// Lua blocks the isolate while it runs, so on the UI isolate this bounds
+  /// how long a script can freeze the app: an endless loop becomes an error.
+  /// The clock starts each time Dart enters Lua and counts the Dart
+  /// functions Lua calls. The time a call waits for a `Future` (see
+  /// [LuaFunction.callAsync]) is not counted, since the isolate is free
+  /// then, and the clock starts again when the call continues; a
+  /// `LuaWorker` `timeout` bounds the whole call instead.
+  ///
+  /// The limit stops Lua code at its next instruction: a Dart function, or a
+  /// function of the Lua standard library (a slow `string.find` pattern),
+  /// is not stopped until it returns. Except on Windows, a script does not
+  /// run slower for having a limit: the deadline is watched from another
+  /// thread, which signals this one (`SIGURG`) when it passes. Set from a Dart function that Lua
+  /// called, the limit also applies to the running call, from that moment.
+  Duration? get timeLimit {
+    final microseconds = _closed ? 0 : flb_time_limit(_state);
+    return microseconds == 0 ? null : Duration(microseconds: microseconds);
+  }
+
+  set timeLimit(Duration? limit) {
+    _check();
+    if (limit != null && limit <= Duration.zero) {
+      throw ArgumentError.value(limit, 'timeLimit', 'must be positive');
+    }
+    flb_set_time_limit(_state, limit?.inMicroseconds ?? 0);
+  }
+
   /// Runs a full garbage collection cycle.
   void collectGarbage() => _enter((arena) {
     _ok(flb_gc(_state, FLB_GC_COLLECT));
@@ -385,8 +423,9 @@ final class LuaRuntime implements Finalizable {
   /// waits.
   ///
   /// Lua blocks this isolate while it runs, so call it from a host function
-  /// that Lua calls; to stop code from outside, run it in a `LuaWorker` and
-  /// use its `timeout` or `interrupt`.
+  /// that Lua calls. To stop code that runs too long, set [timeLimit]; to
+  /// stop it from outside at any moment, run it in a `LuaWorker` and use
+  /// its `timeout` or `interrupt`.
   void interrupt() {
     if (_closed) return;
     flb_interrupt(_state);
@@ -813,8 +852,12 @@ final class LuaRuntime implements Finalizable {
     }
 
     final cause = _hostErrors[flb_error_host_id(_state)];
+    var message = text(flb_error_message);
+    if (status == FLB_ERROR_INTERRUPTED && message == 'timed out') {
+      message = 'timed out after $timeLimit';
+    }
     return LuaBridgeException(
-      text(flb_error_message),
+      message,
       status: switch (status) {
         FLB_ERROR_SYNTAX => LuaStatus.syntax,
         FLB_ERROR_MEMORY => LuaStatus.memory,
@@ -904,6 +947,21 @@ final class LuaRuntime implements Finalizable {
         slot
           ..type = value._type
           ..i = value._use;
+      // A typed list of numbers crosses as one block, not value by value.
+      case TypedData() && List<double>():
+        final block = value.isEmpty ? nullptr : arena<Double>(value.length);
+        if (value.isNotEmpty) block.asTypedList(value.length).setAll(0, value);
+        slot
+          ..type = FLB_NUMBERS
+          ..bytes = block.cast()
+          ..length = value.length;
+      case TypedData() && List<int>():
+        final block = value.isEmpty ? nullptr : arena<Int64>(value.length);
+        if (value.isNotEmpty) block.asTypedList(value.length).setAll(0, value);
+        slot
+          ..type = FLB_INTEGERS
+          ..bytes = block.cast()
+          ..length = value.length;
       case BridgeTable():
         pairs(
           value.entries.length,
@@ -1083,6 +1141,41 @@ final class LuaTable extends LuaRef {
     return r._readAll(r._out.value, r._count.value);
   });
 
+  /// The values at `1..#table` as floating point numbers, copied in one
+  /// block. Integers are converted.
+  ///
+  /// For a long array of numbers, this takes a fraction of the time of
+  /// [sequence] and [toDart], and it has no limit on the length. Fails with
+  /// [LuaStatus.argument] if a value is not a number; a string is never
+  /// converted.
+  ///
+  /// The other direction needs no method: a `Float64List` or `Float32List`
+  /// given to Lua, as an argument or as a value to store, becomes a table
+  /// of floats in the same way, and a typed list of integers (`Int64List`,
+  /// `Int32List`, ...) a table of integers. A `Uint8List` is a Lua string.
+  Float64List toFloat64List() => runtime._enter((arena) {
+    final r = runtime;
+    r._ok(flb_numbers(r._state, _use, FLB_NUMBERS, r._out));
+    final block = r._out.value.ref;
+    return Float64List.fromList(
+      block.bytes.cast<Double>().asTypedList(block.length),
+    );
+  });
+
+  /// The values at `1..#table` as integers, copied in one block. A float
+  /// with an integer value (`2.0`) is converted.
+  ///
+  /// Fails with [LuaStatus.argument] if a value is not a number with an
+  /// exact integer value. See [toFloat64List].
+  Int64List toInt64List() => runtime._enter((arena) {
+    final r = runtime;
+    r._ok(flb_numbers(r._state, _use, FLB_INTEGERS, r._out));
+    final block = r._out.value.ref;
+    return Int64List.fromList(
+      block.bytes.cast<Int64>().asTypedList(block.length),
+    );
+  });
+
   /// Calls `table.name(arguments...)`.
   List<Object?> call(String name, [List<Object?> arguments = const []]) =>
       _invoke(name, arguments, flb_call_field);
@@ -1140,7 +1233,8 @@ final class LuaTable extends LuaRef {
   /// a key that is not a string or an integer, or a string that is not
   /// UTF-8, and if it is nested more than 64 levels deep or has more than
   /// 100000 keys and values in total (about 50000 entries). Read such
-  /// tables through the handle instead: [get], [entries], [sequence].
+  /// tables through the handle instead: [get], [entries], [sequence], and
+  /// a long array of numbers with [toFloat64List] or [toInt64List].
   Object toDart() => runtime._enter((arena) {
     final r = runtime;
     r._ok(flb_copy(r._state, r._value(arena, this), r._out));

@@ -144,6 +144,18 @@ class _WorkerPageState extends State<WorkerPage>
     timeout: const Duration(milliseconds: 500),
   );
 
+  /// No isolate, and a script that never returns: the time limit of the
+  /// runtime stops it, so the UI stalls for that long and not for good.
+  Future<Object?> _foreverOnUi() async {
+    final lua = LuaRuntime.create(timeLimit: const Duration(milliseconds: 200));
+    try {
+      lua.run(await _source);
+      return (lua['forever'] as LuaFunction).call().single;
+    } finally {
+      lua.close();
+    }
+  }
+
   /// A typed call: the contract is checked in the worker, and this isolate
   /// gets a [CalculationResult] or a [LuaBridgeException].
   Future<Object?> _typed() async {
@@ -169,6 +181,7 @@ class _WorkerPageState extends State<WorkerPage>
       (l10n.chapter5OnWorker, 'count_primes(${widget.limit})', _inWorker),
       (l10n.chapter5Forever, 'forever()', _forever),
       (l10n.chapter5Typed, 'DynamicLuaApi.calculate(affine)', _typed),
+      (l10n.chapter5ForeverOnUi, 'forever()', _foreverOnUi),
     ];
     return ChapterPage(
       title: l10n.chapter5Title,

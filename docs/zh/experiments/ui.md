@@ -199,4 +199,4 @@ macOS profile 构建，一个含 N 项、每项 6 个节点的列表，测量一
 时增长的是 Flutter 对每个子节点的布局；`ListView` 只布局可见的子节点，`ListView.builder` 还只构建可见的那些。在 `package:rfw` 中替换整个库，1000 个这样的项大约要 100 ms。表中数据来自基准测试的一次 profile 构建，该基准测试现在是仓库里的 `benchmarks/benchmark/ui_benchmark.dart`，它用
 `flutter test` 测量相同的场景并与基线比较。
 
-Lua 在创建运行时的那个 isolate 上同步运行。对不信任的代码，给运行时设置内存上限，并且不要在事件处理函数里做耗时的工作。
+Lua 在创建运行时的那个 isolate 上同步运行。对不信任的代码，给运行时设置内存上限和[时间上限](../runtime-api.md#限制与沙箱)，并且不要在事件处理函数里做耗时的工作。

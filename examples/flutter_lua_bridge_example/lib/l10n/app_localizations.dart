@@ -215,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @chapter5Intro.
   ///
   /// In en, this message translates to:
-  /// **'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop.'**
+  /// **'A LuaRuntime runs on the isolate that created it. Without a background isolate, a long Lua call runs on the UI thread and the app freezes until it returns: watch the spinner stop. A LuaWorker runs a runtime of its own on a background isolate, and the spinner keeps turning. Run both and compare how long the UI stopped. A timeout stops even an endless loop. When Lua has to stay on the UI thread, a time limit on the runtime turns a script that would freeze the app into an error.'**
   String get chapter5Intro;
 
   /// No description provided for @chapter5OnUi.
@@ -235,6 +235,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Endless loop, 500 ms timeout'**
   String get chapter5Forever;
+
+  /// No description provided for @chapter5ForeverOnUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Endless loop on the UI thread, 200 ms time limit'**
+  String get chapter5ForeverOnUi;
 
   /// No description provided for @chapter5Typed.
   ///

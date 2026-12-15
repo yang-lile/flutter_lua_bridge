@@ -155,7 +155,7 @@ class LuaWorker {
   /// Stops the call that is running now, if any; it fails with
   /// [LuaStatus.interrupted]. The calls queued behind it are not affected.
   ///
-  /// Lua checks for the interruption every 1000 VM instructions, so a Dart
+  /// The interruption takes effect at the next Lua instruction, so a Dart
   /// function that Lua called is not stopped until it returns. A call that
   /// waits for the `Future` of a Dart function stops at once; the work behind
   /// that future is not cancelled, only its result is dropped.

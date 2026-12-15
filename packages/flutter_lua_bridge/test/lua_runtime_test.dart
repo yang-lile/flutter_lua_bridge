@@ -3,6 +3,7 @@
 // build of the wrong release cannot pass unnoticed.
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_lua_bridge/flutter_lua_bridge.dart';
 import 'package:test/test.dart';
@@ -86,6 +87,94 @@ void main() {
             .having((e) => e.message, 'message', contains('cyclic')),
       ),
     );
+  });
+
+  test('arrays of numbers cross as one block', () {
+    lua.run('''
+      function describe(t)
+        return #t, math.type(t[1]), t[#t]
+      end
+      function ramp(n, step)
+        local t = {}
+        for i = 1, n do t[i] = i * step end
+        return t
+      end
+    ''');
+    final describe = lua['describe']! as LuaFunction;
+    final ramp = lua['ramp']! as LuaFunction;
+
+    // Dart -> Lua: a typed list is an ordinary table of floats or integers.
+    expect(
+      describe.call([
+        Float64List.fromList([0.5, 1.5, 2.5]),
+      ]),
+      [3, 'float', 2.5],
+    );
+    expect(
+      describe.call([
+        Float32List.fromList([0.5, 2]),
+      ]),
+      [2, 'float', 2.0],
+    );
+    expect(
+      describe.call([
+        Int64List.fromList([7, -8]),
+      ]),
+      [2, 'integer', -8],
+    );
+    expect(
+      describe.call([
+        Int32List.fromList([7, -8, 9]),
+      ]),
+      [3, 'integer', 9],
+    );
+    expect(
+      describe.call([
+        Uint16List.fromList([65535]),
+      ]),
+      [1, 'integer', 65535],
+    );
+    expect(describe.call([Float64List(0)]), [0, null, null]);
+    // Bytes stay a Lua string.
+    lua['bytes'] = Uint8List.fromList([1, 2]);
+    expect(lua.eval('return type(bytes)'), 'string');
+    // Nested in other data, stored in a table, and far above the limit of a
+    // copy by value.
+    lua['series'] = {
+      'x': Float64List.fromList([1, 2]),
+      'n': Int32List(3),
+    };
+    expect(lua.eval('return series.x[2] + #series.n'), 5.0);
+    final big = Float64List(300000)..[299999] = 4.25;
+    expect(describe.call([big]), [300000, 'float', 4.25]);
+
+    // Lua -> Dart.
+    final floats = ramp.call([4, 0.5]).single! as LuaTable;
+    expect(floats.toFloat64List(), isA<Float64List>());
+    expect(floats.toFloat64List(), [0.5, 1.0, 1.5, 2.0]);
+    final integers = ramp.call([300000, 2]).single! as LuaTable;
+    final copied = integers.toInt64List();
+    expect(copied, isA<Int64List>());
+    expect(copied.length, 300000);
+    expect(copied.last, 600000);
+    expect(integers.toFloat64List().last, 600000.0);
+    expect((lua.eval('return {}')! as LuaTable).toFloat64List(), isEmpty);
+    expect((lua.eval('return {2.0, 3}')! as LuaTable).toInt64List(), [2, 3]);
+    // The copy is the caller's: Lua does not see a change to it.
+    copied[0] = -1;
+    expect(integers[1], 2);
+
+    Matcher refuses(String text) => throwsA(
+      isA<LuaBridgeException>()
+          .having((e) => e.status, 'status', LuaStatus.argument)
+          .having((e) => e.message, 'message', contains(text)),
+    );
+    expect(floats.toInt64List, refuses('element 1 is not an integer'));
+    final mixed = lua.eval('return {1, "2", 3}')! as LuaTable;
+    expect(mixed.toFloat64List, refuses('element 2 is a string'));
+    expect(mixed.toInt64List, refuses('element 2 is a string'));
+    // The runtime is still usable.
+    expect(lua.eval('return 1 + 1'), 2);
   });
 
   test('calls Lua functions with every result', () {
@@ -421,6 +510,82 @@ void main() {
       lua.close();
       // At once: the future never completes.
       await closed;
+    });
+  });
+
+  group('time limit', () {
+    final timedOut = throwsA(
+      isA<LuaBridgeException>()
+          .having((e) => e.status, 'status', LuaStatus.interrupted)
+          .having((e) => e.message, 'message', startsWith('timed out after')),
+    );
+
+    test('stops an endless loop and leaves the runtime usable', () {
+      expect(lua.timeLimit, isNull);
+      lua.timeLimit = const Duration(milliseconds: 20);
+      expect(lua.timeLimit, const Duration(milliseconds: 20));
+      final watch = Stopwatch()..start();
+      expect(() => lua.run('while true do end'), timedOut);
+      expect(watch.elapsedMilliseconds, lessThan(2000));
+      // Lua cannot catch it.
+      expect(
+        () => lua.run(
+          'while true do pcall(function() while true do end end) end',
+        ),
+        timedOut,
+      );
+      // The next call has the whole limit again.
+      expect(lua.eval('return 1 + 1'), 2);
+      lua.timeLimit = null;
+      expect(lua.timeLimit, isNull);
+      expect(
+        lua.eval('local n = 0 for i = 1, 2000000 do n = n + 1 end return n'),
+        2000000,
+      );
+      expect(() => lua.timeLimit = Duration.zero, throwsArgumentError);
+    });
+
+    test('can be given to create', () {
+      final limited = LuaRuntime.create(
+        timeLimit: const Duration(milliseconds: 20),
+      );
+      try {
+        expect(limited.timeLimit, const Duration(milliseconds: 20));
+        expect(() => limited.run('while true do end'), timedOut);
+      } finally {
+        limited.close();
+      }
+    });
+
+    test('counts the Dart functions that Lua calls', () {
+      lua.timeLimit = const Duration(milliseconds: 20);
+      lua['slow'] = lua.function((_) {
+        final watch = Stopwatch()..start();
+        while (watch.elapsedMilliseconds < 40) {}
+        return null;
+      });
+      // The Dart function ends; the Lua code after it is stopped.
+      expect(() => lua.run('slow() while true do end'), timedOut);
+    });
+
+    test('set from a Dart function, bounds the running call', () {
+      lua['limit'] = lua.function((_) {
+        lua.timeLimit = const Duration(milliseconds: 20);
+        return null;
+      });
+      expect(() => lua.run('limit() while true do end'), timedOut);
+    });
+
+    test('does not count the time a call waits for a Future', () async {
+      lua.timeLimit = const Duration(milliseconds: 50);
+      lua['wait'] = lua.function(
+        (_) =>
+            Future<Object?>.delayed(const Duration(milliseconds: 150), () => 7),
+      );
+      final chunk = lua.load('return wait() + 1');
+      expect(await chunk.callAsync(), [8]);
+      final loop = lua.load('wait() while true do end');
+      await expectLater(loop.callAsync(), timedOut);
     });
   });
 

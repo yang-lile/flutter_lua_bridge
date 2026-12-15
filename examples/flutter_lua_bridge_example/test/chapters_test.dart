@@ -71,6 +71,7 @@ void main() {
       'free_above: 99',
       'regions: [华东, 华南]',
       'name_bytes = 10, name_characters = 6',
+      'moving_average(prices, 3) = [12.0, 13.0, 14.0, 15.333333333333334]',
       'greeting("Ada", 1) = 你好，Ada，欢迎来到 Lua 小店',
       'greeting("Ada", 3) = 欢迎回来，Ada！这是第 3 次光临 Lua 小店',
     ]) {
@@ -182,6 +183,14 @@ void main() {
       ),
     );
     expect(find.textContaining('count_primes(2000) = 303'), findsNWidgets(2));
+
+    // Nor does an endless loop freeze the app for good: the time limit of
+    // the runtime stops it on the UI isolate.
+    await tester.tap(find.textContaining('界面线程上的死循环'));
+    await until(
+      tester,
+      find.textContaining('forever() = interrupted: timed out after'),
+    );
   });
 
   testWidgets('chapter 8: Lua display lists are painted frame by frame', (

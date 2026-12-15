@@ -47,6 +47,7 @@ try {
   `t.f(...)` / `t:f(...)` 的 `call` / `callMethod`。
 - `toDart()` 把表复制成普通的 `Map` 和 `List` 值。表里有函数、userdata
   或循环引用时会失败；这类表请通过句柄读取。
+- `toFloat64List()` 和 `toInt64List()` 把 `1..#table` 的值作为一整块数值复制出来，见[数值数组](#数值数组)。
 - `lua.describe(value)` 相当于 Lua 的 `tostring(value)`。
 
 ## 供 Lua 调用的 Dart 函数
@@ -160,12 +161,18 @@ while (!thread.isDead) {
 final lua = LuaRuntime.create(
   libraries: LuaLibrary.safe | LuaLibrary.os, // add what the script needs
   memoryLimit: 16 << 20,                       // bytes; 0 means unlimited
+  timeLimit: const Duration(milliseconds: 100), // per call; null means unlimited
 );
 ```
 
 - 默认的 `LuaLibrary.safe` 不包含 `io`、`os`、`debug` 和原生模块加载，所以脚本只能接触到你给它的东西。组合这些标志（`base`、`coroutine`、`table`、`string`、`math`、`utf8`、`require`、`io`、`os`、`debug`、`package`）可以开放更多；`all` 全部开放，`none` 全不开放。
 - `memoryLimit` 也可以之后再设置；`memoryUsed` 报告当前用量。超出上限时调用以 `LuaStatus.memory` 失败。`collectGarbage()` 执行一次完整回收。
-- `interrupt()` 以 `LuaStatus.interrupted` 停止正在运行的 Lua 代码。Lua 运行时会阻塞 isolate，所以只能在 Lua 调用的 Dart 函数里调用它。要从外部停止脚本，请在 `LuaWorker` 里运行它（见下一节）。
+- `timeLimit` 是一次进入 Lua 的调用最长能运行多久，也可以之后再设置。超过它的调用以 `LuaStatus.interrupted` 失败，消息为 `timed out after ...`；Lua 捕获不了这个失败，运行时之后照常可用。Lua 运行时会阻塞 isolate，所以在 UI isolate 上，它让死循环变成一个错误，而不是卡死的应用。
+  - 每次 Dart 进入 Lua 时开始计时，Lua 调用的 Dart 函数也计入。调用等待 `Future` 的时间不计入，调用继续时重新计时。
+  - 时间上限在脚本运行期间没有开销。在 Android、iOS、macOS 和 Linux 上，Lua 虚拟机内部不检查时钟：进程里有一个线程看着各个截止时间，到点时向运行脚本的线程发送 `SIGURG` 信号，由它停下脚本。在 Windows 上由 Lua 自己每 1000 条虚拟机指令检查一次，脚本的速度大约只有一半。
+  - 正在执行的 Dart 函数或 Lua 标准库函数（比如一个很慢的 `string.find` 模式）要等它返回才会被停止。
+  - 按应用承受得起的时间来定：每帧都运行的代码给几毫秒，只运行一次的脚本可以多给。
+- `interrupt()` 以 `LuaStatus.interrupted` 停止正在运行的 Lua 代码。Lua 运行时会阻塞 isolate，所以只能在 Lua 调用的 Dart 函数里调用它。要随时从外部停止脚本，请在 `LuaWorker` 里运行它（见下一节）。
 - `LuaRuntime.luaVersion`（`504`）和 `LuaRuntime.luaRelease`
   （`Lua 5.4.9`）说明应用构建时用的是哪个 Lua。
 
@@ -178,7 +185,7 @@ final lua = LuaRuntime.create(
 | Lua 运行在 | 调用方所在的 isolate（通常是 UI isolate） | 后台 isolate |
 | 一次调用 | 同步，约一微秒 | 一个 `Future`，往返各一条消息 |
 | Lua 运行期间 | 调用方等待：慢脚本会卡住 UI | 调用方继续执行 |
-| 永不返回的脚本 | 永久阻塞 isolate | 由 `timeout` 或 `interrupt()` 停止 |
+| 永不返回的脚本 | 由 `timeLimit` 停止；没设置就永久阻塞 isolate | 由 `timeout` 或 `interrupt()` 停止 |
 | 能传递的内容 | 值和句柄（`LuaTable`、`LuaFunction`） | 只有普通数据 |
 | 生成的客户端 | `BattleApiClient(runtime: lua)` | 在 `setup` 里创建；见下文 |
 
@@ -209,7 +216,7 @@ try {
 - 调用按顺序逐个执行。
 - `run` 和 `call` 的参数和返回值都是普通数据（`null`、`bool`、`int`、`double`、`String`、`Uint8List`、`List`、`Map`）；返回的表会变成 `List`
   或 `Map`。句柄不能离开 worker。
-- `timeout` 和 `interrupt()` 停止当前调用；Lua 每 1000 条虚拟机指令检查一次，所以 Lua 正在调用的 Dart 函数会先执行完。
+- `timeout` 和 `interrupt()` 在下一条 Lua 指令处停止当前调用，所以 Lua 正在调用的 Dart 函数会先执行完。
 - Lua 可以调用 setup 中的异步 Dart 函数并等待它们；当前调用结束后才开始下一个。等待时间计入 `timeout`，正在等待的调用会被立即停止。
 - 错误以 `LuaBridgeException` 的形式到达；worker 中抛出的 Dart 错误会以其 `toString()` 放在 `cause` 里。
 - 开销小的调用留在普通 `LuaRuntime` 上：每次 worker 调用都要付出一次消息往返的代价。
@@ -230,6 +237,26 @@ try {
 | table、function、coroutine、userdata | `LuaTable`、`LuaFunction`、`LuaThread`、`LuaUserdata` |
 
 传给 Lua 的 Dart `Map` 或 `List` 会被复制成一张新表。
+
+### 数值数组
+
+很长的数值数组（图表的点、信号的采样、脚本每帧绘制的顶点）会作为一整块传递，而不是逐个值传递：
+
+```dart
+// Dart to Lua: a typed list is an ordinary Lua table of numbers.
+final prices = Float64List.fromList([101.5, 102.0, 99.75]);
+final smooth = lua['smooth'] as LuaFunction; // function smooth(t) ... end
+final result = smooth.call([prices]).single as LuaTable;
+
+// Lua to Dart: the values at 1..#result in one block.
+final Float64List smoothed = result.toFloat64List();
+result.release();
+```
+
+- 只要是传给 Lua 的值（参数、字段、Dart 函数的返回值），`Float64List` 或 `Float32List` 会变成浮点数的表，整数的类型化列表（`Int64List`、`Int32List`、`Uint16List` 等）会变成整数的表。Lua 代码不需要任何特殊处理：它就是一张表。`Uint8List` 仍然是 Lua 字符串。
+- `toFloat64List()` 会转换整数；`toInt64List()` 接受值为整数的浮点数（`2.0`）。遇到其他值，两者都以 `LuaStatus.argument` 失败，并且从不转换字符串。
+- 对 1 万个数，从 Lua 取出的耗时约为 `toDart()` 的二十分之一，传给 Lua 的耗时约为 `List<double>` 的十分之一，并且不受「一次按值复制最多 100000 个值」的限制。
+- 两个方向都是复制：任何一侧都看不到另一侧之后的修改。
 
 所有失败都是 `LuaBridgeException`；脚本做什么都不会让进程崩溃。它的
 `status` 说明该由谁来修改：

@@ -26,7 +26,7 @@
 | 面向应用使用的 **Lua 版本**（除非应用另选，否则是 5.4） | 语法错误，或结果不同 |
 | 只使用**沙箱**开放的东西（默认没有 `io`、`os`、`debug`） | "attempt to index a nil value (global 'io')" |
 | 只 `require` **应用事先已加载**的模块 | "module 'formulas' not found" |
-| 不超过**内存上限**，并且**及时返回** | `LuaStatus.memory`；永不返回的脚本会阻塞 isolate，除非它运行在 [`LuaWorker`](runtime-api.md#后台-isolate) 里 |
+| 不超过**内存上限**，并且**及时返回** | `LuaStatus.memory`；运行时间超过运行时 `timeLimit` 的脚本以 `LuaStatus.interrupted` 失败。没有设置上限时，永不返回的脚本会阻塞 isolate，除非它运行在 [`LuaWorker`](runtime-api.md#后台-isolate) 里 |
 
 桥接层会检查方法、类型和模块，其余的由你负责：用与目标应用版本相同的源码来构建和测试脚本。
 
