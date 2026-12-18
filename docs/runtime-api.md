@@ -224,8 +224,8 @@ lua.onPrint = null; // back to Dart's print
   `__name` included. Bytes that are not UTF-8 appear as `\u{FFFD}`.
 - An error thrown by `onPrint` is reported to the current `Zone` and does
   not fail the script. `io.write` is not redirected.
-- In a `LuaWorker` the callback runs in the worker isolate: set it in
-  `setup`, and send the lines over a `SendPort` if the UI needs them.
+- For a `LuaWorker`, `LuaWorker.spawn(onPrint: ...)` receives the lines
+  on the isolate that spawned it; see the next section.
 - `timeLimit` is the longest that one call into Lua may run; it can also be
   set later. A call that runs longer fails with `LuaStatus.interrupted` and
   the message `timed out after ...`, which Lua cannot catch, and the runtime
@@ -301,6 +301,16 @@ try {
 - `run` and `call` take and return plain data (`null`, `bool`,
   `int`, `double`, `String`, `Uint8List`, `List`, `Map`); a returned table
   arrives as a `List` or `Map`. Handles cannot leave the worker.
+- A long array of numbers comes back faster as one block: with
+  `numbers: LuaWorkerNumbers.float64` (or `int64`) every table a call
+  returns arrives as a `Float64List` (`Int64List`), read as
+  `toFloat64List()` reads it, and the call fails with `LuaStatus.argument`
+  if one is not such an array. For 10000 numbers the call takes about a
+  seventh of the time.
+- `LuaWorker.spawn(onPrint: ...)` receives what the scripts print, on the
+  isolate that spawned the worker and in its zone; the lines of a call
+  arrive before its result. Without it the lines go to Dart's `print` in
+  the worker isolate.
 - `timeout` and `interrupt()` stop the running call at its next Lua
   instruction, so a Dart function Lua is calling finishes first.
 - Lua can call the asynchronous Dart functions of the setup and waits for

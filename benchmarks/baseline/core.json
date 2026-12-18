@@ -20,5 +20,7 @@
   "async.await_future": 36.0,
   "worker.spawn_close": 167.0,
   "worker.call_round_trip": 46.0,
-  "worker.call_1000_shapes": 1458.0
+  "worker.call_1000_shapes": 1458.0,
+  "worker.call_10000_numbers.by_value": 1340.0,
+  "worker.call_10000_numbers.block": 203.0
 }

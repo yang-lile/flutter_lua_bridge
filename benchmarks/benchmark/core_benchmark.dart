@@ -186,6 +186,17 @@ void main() {
       'worker.call_1000_shapes',
       await measureAsync(() => worker.call('shapes', [1000])),
     );
+    // 10000 numbers out of the worker: value by value, then as one block.
+    report.add(
+      'worker.call_10000_numbers.by_value',
+      await measureAsync(() => worker.call('ramp', [10000])),
+    );
+    report.add(
+      'worker.call_10000_numbers.block',
+      await measureAsync(
+        () => worker.call('ramp', [10000], numbers: LuaWorkerNumbers.float64),
+      ),
+    );
   });
 
   tearDownAll(() {

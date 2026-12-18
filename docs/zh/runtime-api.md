@@ -187,7 +187,7 @@ lua.onPrint = null; // back to Dart's print
 - 设置 `onPrint` 可以把输出显示在应用里，或交给日志库；`(_) {}` 表示丢弃。它可以随时修改。
 - 值的转换方式与 Lua 的 `print` 相同，包括 `__tostring` 和 `__name`。不是 UTF-8 的字节显示为 `\u{FFFD}`。
 - `onPrint` 抛出的错误会报告给当前 `Zone`，不会让脚本失败。`io.write` 不会被重定向。
-- 在 `LuaWorker` 里回调运行在 worker isolate 中：在 `setup` 里设置它，界面需要这些行时通过 `SendPort` 发送。
+- 对于 `LuaWorker`，`LuaWorker.spawn(onPrint: ...)` 在创建它的 isolate 上收到这些行，见下一节。
 - `timeLimit` 是一次进入 Lua 的调用最长能运行多久，也可以之后再设置。超过它的调用以 `LuaStatus.interrupted` 失败，消息为 `timed out after ...`；Lua 捕获不了这个失败，运行时之后照常可用。Lua 运行时会阻塞 isolate，所以在 UI isolate 上，它让死循环变成一个错误，而不是卡死的应用。
   - 每次 Dart 进入 Lua 时开始计时，Lua 调用的 Dart 函数也计入。调用等待 `Future` 的时间不计入，调用继续时重新计时。
   - 时间上限在脚本运行期间没有开销。在 Android、iOS、macOS 和 Linux 上，Lua 虚拟机内部不检查时钟：进程里有一个线程看着各个截止时间，到点时向运行脚本的线程发送 `SIGURG` 信号，由它停下脚本。在 Windows 上由 Lua 自己每 1000 条虚拟机指令检查一次，脚本的速度大约只有一半。
@@ -237,6 +237,8 @@ try {
 - 调用按顺序逐个执行。
 - `run` 和 `call` 的参数和返回值都是普通数据（`null`、`bool`、`int`、`double`、`String`、`Uint8List`、`List`、`Map`）；返回的表会变成 `List`
   或 `Map`。句柄不能离开 worker。
+- 很长的数字数组整块返回更快：传入 `numbers: LuaWorkerNumbers.float64`（或 `int64`）后，调用返回的每个表都以 `Float64List`（`Int64List`）到达，读取方式与 `toFloat64List()` 相同；其中有表不是这样的数组时，调用以 `LuaStatus.argument` 失败。10000 个数字的调用大约只需七分之一的时间。
+- `LuaWorker.spawn(onPrint: ...)` 在创建 worker 的 isolate 上、在它的 zone 里收到脚本打印的内容；一次调用打印的行先于它的结果到达。不设置时，这些行交给 worker isolate 里 Dart 的 `print`。
 - `timeout` 和 `interrupt()` 在下一条 Lua 指令处停止当前调用，所以 Lua 正在调用的 Dart 函数会先执行完。
 - Lua 可以调用 setup 中的异步 Dart 函数并等待它们；当前调用结束后才开始下一个。等待时间计入 `timeout`，正在等待的调用会被立即停止。
 - 错误以 `LuaBridgeException` 的形式到达；worker 中抛出的 Dart 错误会以其 `toString()` 放在 `cause` 里。

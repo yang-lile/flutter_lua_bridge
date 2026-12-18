@@ -12,6 +12,19 @@ import 'runtime.dart';
 /// for example a top-level or static function.
 typedef LuaWorkerSetup = FutureOr<void> Function(LuaRuntime runtime);
 
+/// How a call of a [LuaWorker] copies the tables it returns, when they are
+/// arrays of numbers: as one block each, which takes a fraction of the time
+/// of the value by value copy for a long array.
+enum LuaWorkerNumbers {
+  /// Every table result arrives as a `Float64List`, read as
+  /// [LuaTable.toFloat64List] reads it.
+  float64,
+
+  /// Every table result arrives as an `Int64List`, read as
+  /// [LuaTable.toInt64List] reads it.
+  int64,
+}
+
 /// A [LuaRuntime] on a background isolate, so that Lua work does not block
 /// the calling isolate and running code can be stopped from outside.
 ///
@@ -52,13 +65,23 @@ class LuaWorker {
   /// Starts an isolate with a new runtime and runs [setup] on it there.
   /// [libraries] and [memoryLimit] are as in [LuaRuntime.create]. Fails with
   /// the error of [setup], as a [LuaBridgeException].
+  ///
+  /// [onPrint] receives each line that Lua code prints in the worker, as
+  /// [LuaRuntime.onPrint] does, but here, on the isolate that spawns the
+  /// worker and in its zone: the lines of a call arrive before its result.
+  /// Without it the lines go to Dart's `print` in the worker isolate. A
+  /// [setup] that sets [LuaRuntime.onPrint] itself takes the lines instead.
   static Future<LuaWorker> spawn({
     LuaWorkerSetup? setup,
     int libraries = LuaLibrary.safe,
     int memoryLimit = 0,
+    void Function(String line)? onPrint,
     String debugName = 'LuaWorker',
   }) async {
     final link = _Link();
+    final printLine = onPrint == null
+        ? null
+        : Zone.current.bindUnaryCallbackGuarded(onPrint);
     final result = Completer<LuaWorker>();
     // The port handlers outlive the worker, so they must not keep it alive:
     // they reach it through a weak reference, and drop the completer, which
@@ -66,7 +89,9 @@ class LuaWorker {
     Completer<LuaWorker>? ready = result;
     WeakReference<LuaWorker>? worker;
     link.replies.handler = (Object? message) {
-      if (worker != null) {
+      if (message case ['print', final String line]) {
+        printLine?.call(line);
+      } else if (worker != null) {
         worker?.target?._reply(message! as List<Object?>);
       } else if (message case [
         'ready',
@@ -111,7 +136,13 @@ class LuaWorker {
     try {
       await Isolate.spawn(
         _workerMain,
-        _Start(link.replies.sendPort, setup, libraries, memoryLimit),
+        _Start(
+          link.replies.sendPort,
+          setup,
+          libraries,
+          memoryLimit,
+          onPrint != null,
+        ),
         onExit: link.exit.sendPort,
         debugName: debugName,
       );
@@ -140,17 +171,28 @@ class LuaWorker {
   /// The chunk can call the asynchronous Dart functions of the setup (those
   /// that return a `Future`) as plain functions: it waits for them, as with
   /// [LuaFunction.callAsync]. The time it waits counts for [timeout].
-  Future<List<Object?>> run(String code, {String? name, Duration? timeout}) =>
-      _submit(['run', code, name], timeout);
+  ///
+  /// With [numbers], every table the chunk returns is copied out as one
+  /// block of numbers, a `Float64List` or an `Int64List`, and not value by
+  /// value into a `List`; the call fails with [LuaStatus.argument] if one of
+  /// them is not an array of such numbers. Use it for long arrays: the
+  /// points of a chart, the samples of a signal.
+  Future<List<Object?>> run(
+    String code, {
+    String? name,
+    Duration? timeout,
+    LuaWorkerNumbers? numbers,
+  }) => _submit(['run', code, name, numbers?.index], timeout);
 
   /// Calls the global function [function] (a dotted path such as
   /// `"rules.score"` looks it up in nested tables) and returns everything it
-  /// returns. [timeout] is as in [run].
+  /// returns. [timeout] and [numbers] are as in [run].
   Future<List<Object?>> call(
     String function,
     List<Object?> arguments, {
     Duration? timeout,
-  }) => _submit(['call', function, arguments], timeout);
+    LuaWorkerNumbers? numbers,
+  }) => _submit(['call', function, arguments, numbers?.index], timeout);
 
   /// Stops the call that is running now, if any; it fails with
   /// [LuaStatus.interrupted]. The calls queued behind it are not affected.
@@ -368,11 +410,18 @@ class _Request {
 }
 
 class _Start {
-  _Start(this.replies, this.setup, this.libraries, this.memoryLimit);
+  _Start(
+    this.replies,
+    this.setup,
+    this.libraries,
+    this.memoryLimit,
+    this.forwardPrint,
+  );
   final SendPort replies;
   final LuaWorkerSetup? setup;
   final int libraries;
   final int memoryLimit;
+  final bool forwardPrint;
 }
 
 // ---- Worker isolate --------------------------------------------------------
@@ -383,6 +432,9 @@ Future<void> _workerMain(_Start start) async {
     runtime = LuaRuntime.create(
       libraries: start.libraries,
       memoryLimit: start.memoryLimit,
+      onPrint: start.forwardPrint
+          ? (line) => start.replies.send(['print', line])
+          : null,
     );
   } catch (error, stack) {
     start.replies.send(['failed', '$error', '$stack']);
@@ -436,7 +488,14 @@ Future<List<Object?>> _execute(
       ),
       _ => throw StateError('Unknown LuaWorker request $operation'),
     };
-    return [true, _sendable(results)];
+    final numbers = arguments[2] as int?;
+    return [
+      true,
+      _sendable(
+        results,
+        numbers == null ? null : LuaWorkerNumbers.values[numbers],
+      ),
+    ];
   } on LuaBridgeException catch (error) {
     return [
       false,
@@ -502,12 +561,16 @@ Future<List<Object?>> _call(
   }
 }
 
-List<Object?> _sendable(List<Object?> results) {
+List<Object?> _sendable(List<Object?> results, LuaWorkerNumbers? numbers) {
   try {
     return [
       for (final value in results)
         switch (value) {
-          LuaTable() => value.toDart(),
+          LuaTable() => switch (numbers) {
+            null => value.toDart(),
+            LuaWorkerNumbers.float64 => value.toFloat64List(),
+            LuaWorkerNumbers.int64 => value.toInt64List(),
+          },
           LuaRef() => throw LuaBridgeException(
             'A ${value.runtimeType} cannot leave the LuaWorker; '
             'return plain data',

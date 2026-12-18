@@ -1,3 +1,12 @@
+## Unreleased
+
+- `LuaWorker.run` and `call` take `numbers: LuaWorkerNumbers.float64` (or
+  `int64`): every table the call returns arrives as a `Float64List`
+  (`Int64List`), copied in one block as `LuaTable.toFloat64List` copies
+  it. 10000 numbers out of a worker take about a seventh of the time.
+- `LuaWorker.spawn(onPrint: ...)` receives what the scripts of the worker
+  print, on the isolate that spawned it, in order with the results.
+
 ## 0.5.0
 
 - Breaking: a Lua string that is not valid UTF-8 arrives in Dart as a

@@ -15,6 +15,7 @@ void _rules(LuaRuntime lua) {
       function rules.score(board) return board.a * 10 + board.b, #board.moves end
       function rules.spin() while true do end end
       function rules.shape() return { name = "x", list = { 1, 2, 3 } } end
+      function rules.shape_list() return { 1, 2, 3 } end
       function rules.handle() return function() end end
       function rules.fail() error("bad move") end
       function rules.dart(n) return double(n) end
@@ -47,6 +48,8 @@ Future<void> _asyncSetup(LuaRuntime lua) async {
   await Future<void>.delayed(const Duration(milliseconds: 1));
   lua['ready'] = true;
 }
+
+void _printingSetup(LuaRuntime lua) => lua.run('print("from setup")');
 
 void _failingSetup(LuaRuntime lua) => lua.run('error("no rules")');
 
@@ -272,6 +275,91 @@ void main() {
     );
     expect(await small.run('return 1'), [1]);
   });
+
+  test('returns arrays of numbers as blocks', () async {
+    const ramp = '''
+      local list = {}
+      for i = 1, 20000 do list[i] = i end
+      return list, "text", { 0.5, 2 }
+    ''';
+    final floats = await worker.run(ramp, numbers: LuaWorkerNumbers.float64);
+    expect(
+      floats[0],
+      isA<Float64List>().having((l) => l.length, 'length', 20000),
+    );
+    expect((floats[0]! as Float64List).last, 20000.0);
+    expect(floats[1], 'text');
+    expect(floats[2], isA<Float64List>());
+    expect(floats[2], [0.5, 2.0]);
+
+    final integers = await worker.call(
+      'rules.shape_list',
+      [],
+      numbers: LuaWorkerNumbers.int64,
+    );
+    expect(integers.single, isA<Int64List>());
+    expect(integers.single, [1, 2, 3]);
+
+    // A table that is not such an array fails the call, as the method of
+    // the table does, and the worker goes on.
+    for (final (code, shape) in [
+      ('return { 1, "2" }', LuaWorkerNumbers.float64),
+      ('return { 0.5 }', LuaWorkerNumbers.int64),
+    ]) {
+      await expectLater(
+        worker.run(code, numbers: shape),
+        throwsA(
+          isA<LuaBridgeException>().having(
+            (e) => e.status,
+            'status',
+            LuaStatus.argument,
+          ),
+        ),
+        reason: code,
+      );
+    }
+    // Without the option, the same array is a List, as before.
+    expect((await worker.run('return { 0.5, 2 }')).single, [0.5, 2]);
+    expect(
+      (await worker.run('return { 0.5, 2 }')).single,
+      isNot(isA<Float64List>()),
+    );
+  });
+
+  test('forwards print to the spawning isolate, in order', () async {
+    final lines = <String>[];
+    final printer = await LuaWorker.spawn(
+      setup: _printingSetup,
+      onPrint: lines.add,
+    );
+    addTearDown(printer.close);
+    expect(lines, ['from setup']);
+    final first = printer.run('print("a", 1) print("b") return 1').then((r) {
+      lines.add('result $r');
+    });
+    final second = printer.run('print("c") error("stop")').catchError((_) {
+      lines.add('failed');
+      return const <Object?>[];
+    });
+    await Future.wait([first, second]);
+    expect(lines, ['from setup', 'a\t1', 'b', 'result [1]', 'c', 'failed']);
+  });
+
+  test(
+    'an onPrint that throws reports to its zone and fails no call',
+    () async {
+      final errors = <Object>[];
+      late LuaWorker printer;
+      await runZonedGuarded(() async {
+        printer = await LuaWorker.spawn(
+          onPrint: (line) => throw StateError('sink: $line'),
+        );
+      }, (error, _) => errors.add(error));
+      addTearDown(printer.close);
+      expect(await printer.run('print("x") return 2'), [2]);
+      expect(errors.single, isA<StateError>());
+    },
+  );
 
   test('waits for an asynchronous setup', () async {
     final other = await LuaWorker.spawn(setup: _asyncSetup);

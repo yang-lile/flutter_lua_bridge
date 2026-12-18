@@ -30,4 +30,4 @@ export 'src/runtime.dart'
         LuaUserdata,
         LuaValues,
         luaBytes;
-export 'src/worker.dart' show LuaWorker, LuaWorkerSetup;
+export 'src/worker.dart' show LuaWorker, LuaWorkerNumbers, LuaWorkerSetup;
